@@ -1,0 +1,36 @@
+# 游戏本体 / 光盘镜像 / 编译产物 / 临时文件
+*.iso
+*.chd
+*.bin
+*.BIN
+*.raw4
+*.exe
+*.dll
+*.so
+*.apk
+*.aab
+*.idsig
+*.7z
+*.zip
+build*/
+work/
+release/
+save/
+saves/
+*.sav
+*.log
+
+# 密钥 / 证书 / 私人配置
+*.jks
+*.keystore
+*.pem
+*.key
+.env
+.env.*
+local.properties
+recvx.ini
+
+# Python 缓存
+__pycache__/
+*.pyc
+.venv/

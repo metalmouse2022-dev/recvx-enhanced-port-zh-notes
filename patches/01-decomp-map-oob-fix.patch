@@ -1,0 +1,53 @@
+diff --git a/src/ps2/veronica/prog/map.c b/src/ps2/veronica/prog/map.c
+index 9a1cdf4..f06f263 100644
+--- a/src/ps2/veronica/prog/map.c
++++ b/src/ps2/veronica/prog/map.c
+@@ -748,7 +748,16 @@ static void MapCodeProcess()
+         switch (mode & 0xFFF) 
+         {
+         case 3:
+-            objP = mwP->map_objP + *ocP++;
++        {
++            int idx = *ocP++;
++#ifdef TARGET_PC
++            if (idx < 0 || idx >= mwP->map_mdl.obj_num)
++            {
++                mwP->cur_objP = NULL;
++                break;
++            }
++#endif
++            objP = mwP->map_objP + idx;
+             
+             mwP->cur_objP = objP;
+             
+@@ -761,13 +770,18 @@ static void MapCodeProcess()
+             
+             njPopMatrixEx();
+             break;
++        }
+         case 4:
+             mode = *ocP++;
+             
+             njPushMatrix(mwP->vew_mtxP);
+             njMultiMatrix(NULL, mwP->cur_mtxP);
+             
++#ifdef TARGET_PC
++            if (mwP->cur_objP != NULL && mwP->cur_objP->model != NULL)
++#else
+             if (mwP->cur_objP->model != NULL) 
++#endif
+             {
+                 if (((mwP->status & 0x200)) && (mwP->chk_rom == mwP->bnk_tag_rom))
+                 {
+@@ -2846,7 +2860,11 @@ static void MapCncInit(int map_num, int flr_num)
+     mwP->cnc_wrkP = (cnc_wrk_typ*)bhGetFreeMemory(map_num * 28, 4);
+ #endif
+     
++#ifdef TARGET_PC
++    for (map_no = 0; map_no < mwP->cnc_map; map_no++)
++#else
+     for (map_no = 0; map_no < map_num; map_no++)
++#endif
+     {
+         for (flr_no = 0; flr_no < flr_num; flr_no++) 
+         {

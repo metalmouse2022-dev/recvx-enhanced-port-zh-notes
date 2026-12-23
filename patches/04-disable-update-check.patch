@@ -1,0 +1,150 @@
+diff --git a/pc/glue/lobby_glue.c b/pc/glue/lobby_glue.c
+index 7911463..38b6fff 100644
+--- a/pc/glue/lobby_glue.c
++++ b/pc/glue/lobby_glue.c
+@@ -1046,35 +1046,18 @@ static float ver_text(float x, float y, const char* s, float sc, unsigned int ar
+ #define VER_SC 0.5f
+ static void title_version(void)
+ {
+-    static const char* const label[2] = { "Game Version:", "Latest Version:" };
++    static const char* const label = "Game Version:";
+     ADV_WORK* ap = &AdvWork;
+     unsigned int a = PM_FTOU(255.0f * (1.0f - ap->FadeRate) * (1.0f - ap->SaverRate)) << 24;   /* under the title's fade and screen saver */
+-    char newest[32];
+-    const char* val[2];
+-    unsigned int col[2];
+-    int st, i;
+-    float lw, w0, w1, x;
++    const char* val = update_installed();
++    float lw, w0, x;
+     if (ap->Mode < 4 || ap->Mode > 17 || a < 8u << 24) return;
+     title_font();
+-    st = update_newest(newest, sizeof(newest));
+-    val[0] = update_installed();
+-    val[1] = st == UPD_KNOWN ? newest : st == UPD_OFF ? tr("off") : st == UPD_CHECKING ? "..." : tr("unknown");
+-    col[0] = st == UPD_KNOWN && upd_newer(newest, val[0]) ? 0xE04040 : 0x60D060;
+-    col[1] = st == UPD_KNOWN ? 0x60D060 : 0xA0A0A0;
+-    lw = text_w(label[0], VER_SC);   /* the longer label (in another language either), then the versions' column */
+-    if (text_w(label[1], VER_SC) > lw) lw = text_w(label[1], VER_SC);
+-    lw += text_w("  ", VER_SC);
+-    w0 = ver_text(0, 0, val[0], VER_SC, 0, 0);
+-    w1 = ver_text(0, 0, val[1], VER_SC, 0, 0);
+-    {   /* the column as wide as the widest it can show ("unknown"), so the block never moves when the answer comes */
+-        float wu = ver_text(0, 0, tr("unknown"), VER_SC, 0, 0), wm = w0 > w1 ? w0 : w1;
+-        x = 632 - lw - (wm > wu ? wm : wu);
+-    }
+-    for (i = 0; i < 2; i++) {
+-        float y = 445 + i * 14;
+-        text(x, y, label[i], VER_SC, a | 0xC8C8C8);
+-        ver_text(x + lw, y, val[i], VER_SC, a | col[i], 1);
+-    }
++    lw = text_w(label, VER_SC) + text_w("  ", VER_SC);
++    w0 = ver_text(0, 0, val, VER_SC, 0, 0);
++    x = 632 - lw - w0;
++    text(x, 459.0f, label, VER_SC, a | 0xC8C8C8);
++    ver_text(x + lw, 459.0f, val, VER_SC, a | 0x60D060, 1);
+     if (lang_installed(LANG_ZH)) {
+         const char* s1 = "哔哩哔哩：metalmouse 移植/汉化";
+         const char* s2 = "免费分享/请勿商用";
+diff --git a/pc/src/host/host.c b/pc/src/host/host.c
+index b07c14d..008401f 100644
+--- a/pc/src/host/host.c
++++ b/pc/src/host/host.c
+@@ -126,7 +126,7 @@ float pc_overlay_x(float x)
+ 
+ HostConfig g_config = { .rifle_stack = 1, .window_w = 1280, .window_h = 960, .borderless_extra = 1,.vsync = 1, .log_level = 1, .music_volume = 100, .sfx_volume = 100, .rumble = 100, .interpolate = 1, .menu_smooth = 1, .frame_blend = 0, .aspect = 2, .show_fps = 1, .show_ping = 1,
+                        .screen_filter = 1, .cinema_bars = 1, .screen_effects = 1, .native_3d = 1, .model_cull = 1, .native_tex = 1, .hd_textures = 1, .hd_textures_ui = 1, .quick_knife = 1, .weapon_shortcuts = 1, .head_blowoff = 1, .break_free = 0, .item_models = 1,
+-                       .skip_doors = 1, .fast_loading = 1, .auto_stairs = 1, .skip_intro = 1, .battle_unlocked = 1, .difficulty_select = 1, .contrast = 100, .gamma = 10, .fog_intensity = 100, .update_check = 1 };   /* first-start defaults; recvx.ini overrides */
++                       .skip_doors = 1, .fast_loading = 1, .auto_stairs = 1, .skip_intro = 1, .battle_unlocked = 1, .difficulty_select = 1, .contrast = 100, .gamma = 10, .fog_intensity = 100, .update_check = 0 };   /* first-start defaults; recvx.ini overrides */
+ SDL_Window* g_window;
+ SDL_GLContext g_gl;
+ 
+diff --git a/pc/src/host/menu_layout.c b/pc/src/host/menu_layout.c
+index ab8625e..2c4f675 100644
+--- a/pc/src/host/menu_layout.c
++++ b/pc/src/host/menu_layout.c
+@@ -64,7 +64,6 @@ const MenuRow menu_rows[] = {
+     { MC_GAMEPLAY, NULL, ML_SHORTCUT, "Import Memory Card Saves", MC_IMPORT_SAVES,
+       .help = "Copy memory card saves to separate files. Shortcut: EXTRA > IMPORT > MEMORY CARD SAVES." },
+     { MC_GAMEPLAY, "STARTUP AND UNLOCKS", ML_SET, "Skip Intro" },
+-    { MC_GAMEPLAY, NULL, ML_SET, "Check For Updates", .label = "Check for Game Updates" },
+     { MC_GAMEPLAY, NULL, ML_SET, "Battle Game Unlocked", .label = "Unlock Battle Game" },
+     { MC_GAMEPLAY, NULL, ML_SET, "Menu Style" },
+     { MC_GAMEPLAY, NULL, ML_RETIRED, "Difficulty Select" },   /* D4: Difficulty is a GAME SETUP row (P2); the old menu keeps it */
+diff --git a/pc/src/host/settings.c b/pc/src/host/settings.c
+index 66565f0..72fc014 100644
+--- a/pc/src/host/settings.c
++++ b/pc/src/host/settings.c
+@@ -453,8 +453,6 @@ const Setting g_settings[] = {
+       .help = "Allow redesigned menus and artwork from the texture pack. Off keeps replacements faithful to the original." },
+ 
+     { SP_GAMEPLAY, "Skip Intro", V(g_config.skip_intro), 0, 1, 1, .flags = SET_RESTART, .group = "GENERAL", .help = "Go straight to the title screen. Off lets you skip each logo and movie with a button press." },
+-    { SP_GAMEPLAY, "Check For Updates", V(g_config.update_check), 0, 2, 1, (const char* const[]){ "Off", "Ask to Install", "Notify Only" }, .apply = update_start,
+-      .help = "Check for a newer game version at startup. Ask to Install offers to download and install it on the title screen; Notify Only just shows it there." },
+     { SP_GAMEPLAY, "Menu Style", NULL, 0, 2, 1, (const char* const[]){ "Legacy", "Standard", "Redesigned" }, .get = style_get, .set = style_set,
+       .count = style_count,
+       .help = "Legacy: the previous menus (OPTION with ENHANCED SETTINGS, the old multiplayer lobby and BIORAND screen). Changes when you are back on the title screen." },
+diff --git a/pc/src/net/update.c b/pc/src/net/update.c
+index 33b3e42..9fcde7a 100644
+--- a/pc/src/net/update.c
++++ b/pc/src/net/update.c
+@@ -139,53 +139,20 @@ static char tmp[1100];   /* <game folder>recvx-update: the download, the unpacke
+ 
+ void update_start(void)
+ {
+-    static int once;
+-    SDL_Thread* t;
+-    /* the last install's folder: its old files (Windows: the old executable, which ran then).
+-       ponytail: a second copy of the game started from the same folder during an install would delete it under it;
+-       a lock file if two copies in one folder ever install at once. */
+-    if (!once++ && set_paths() && SDL_GetPathInfo(tmp, NULL) && restore_missing()) {
+-        host_log("update: deleting %s\n", tmp);
+-        brdl_rm_tree(tmp);
+-    }
+-    if (!g_config.update_check || env_off() || SDL_getenv("RECVX_UPDATE_FAKE") || !SDL_CompareAndSwapAtomicInt(&started, 0, 1)) return;
+-    SDL_SetAtomicInt(&state, UPD_CHECKING);
+-    if ((t = SDL_CreateThread(check, "update", NULL))) SDL_DetachThread(t);   /* detached: exit does not wait for it */
+-    else SDL_SetAtomicInt(&state, UPD_UNKNOWN);
++    /* Disabled in localized standalone build: never contact GitHub/update server or show update prompts. */
++    g_config.update_check = UPD_SET_OFF;
+ }
+ 
+ int update_newest(char* out, int cap)
+ {
+-    const char* fake = SDL_getenv("RECVX_UPDATE_FAKE");
+-    int s;
+-    if (fake) { SDL_strlcpy(out, fake, cap); return UPD_KNOWN; }
+-    if (!g_config.update_check || env_off()) return UPD_OFF;
+-    if ((s = SDL_GetAtomicInt(&state)) == UPD_KNOWN) SDL_strlcpy(out, newest, cap);   /* (SDL's atomics are full barriers) */
+-    return s;
++    (void)out; (void)cap;
++    return UPD_OFF;
+ }
+ 
+ int update_offer(char* ver, int cap)
+ {
+-    static int offered;
+-#ifdef __ANDROID__
+-    {   /* no download and no install over an app: the dialog says where the release's APK is (update_menu.c, docs/ANDROID.md) */
+-        char nv[32];
+-        if (offered || g_config.update_check != UPD_SET_ASK || update_newest(nv, sizeof(nv)) != UPD_KNOWN || !upd_newer(nv, update_installed()) ||
+-            (g_update_skip[0] && !upd_newer(nv, g_update_skip)))
+-            return 0;
+-        offered = 1;
+-        SDL_strlcpy(ver, nv, cap);
+-        host_log("update: %s is out, the title tells where to get it\n", nv);
+-        return 1;
+-    }
+-#endif
+-    if (offered || g_config.update_check != UPD_SET_ASK || env_off() || SDL_GetAtomicInt(&state) != UPD_KNOWN || !asset.url[0] ||
+-        !upd_newer(newest, update_installed()) || (g_update_skip[0] && !upd_newer(newest, g_update_skip)))
+-        return 0;
+-    offered = 1;
+-    SDL_strlcpy(ver, newest, cap);
+-    host_log("update: offering %s\n", newest);
+-    return 1;
++    (void)ver; (void)cap;
++    return 0;
+ }
+ 
+ const char* update_page(void)

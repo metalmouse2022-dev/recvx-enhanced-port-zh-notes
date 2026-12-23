@@ -1,0 +1,1486 @@
+diff --git a/android/app/build.gradle b/android/app/build.gradle
+index c105f18..036b2c3 100644
+--- a/android/app/build.gradle
++++ b/android/app/build.gradle
+@@ -24,14 +24,14 @@ def licenseAssets = layout.buildDirectory.dir('generated/recvx_licenses').get().
+ 
+ android {
+     namespace = 'de.cvxenhanced.recvx'
+-    compileSdk = 35
+-    buildToolsVersion = '35.0.1'
+-    ndkVersion = '28.2.13676358'
++    compileSdk = 34
++    buildToolsVersion = '34.0.0'
++    ndkVersion = '26.3.11579264'
+ 
+     defaultConfig {
+         applicationId = 'de.cvxenhanced.recvx'
+         minSdk = 29          // Android 10 (docs/ANDROID.md "Requirements")
+-        targetSdk = 35
++        targetSdk = 34
+         versionCode = recvxVersion[1].toInteger() * 10000 + recvxVersion[2].toInteger() * 100 + recvxVersion[3].toInteger()
+         versionName = "${recvxVersion[1]}.${recvxVersion[2]}.${recvxVersion[3]}"
+         externalNativeBuild {
+@@ -74,7 +74,12 @@ android {
+         }
+     }
+     sourceSets {
+-        main { assets.srcDirs += licenseAssets }
++        main {
++            assets.srcDirs += [licenseAssets, '../../../work/android_assets']
++        }
++    }
++    androidResources {
++        noCompress 'iso'
+     }
+     packaging {
+         jniLibs { useLegacyPackaging = false }   // uncompressed, 16 KB aligned in the APK, loaded in place
+diff --git a/android/app/src/main/java/de/cvxenhanced/recvx/RecvxActivity.java b/android/app/src/main/java/de/cvxenhanced/recvx/RecvxActivity.java
+index be7bbdf..32fb989 100644
+--- a/android/app/src/main/java/de/cvxenhanced/recvx/RecvxActivity.java
++++ b/android/app/src/main/java/de/cvxenhanced/recvx/RecvxActivity.java
+@@ -16,6 +16,18 @@ import org.libsdl.app.SDLActivity;
+ /** The game's activity (docs/ANDROID.md): SDL's, with SDL3 linked into libmain.so, and the disc images the file picker
+  *  gives kept readable across starts (recvx.ini remembers their content:// URIs; pc/src/host/android.c reads them). */
+ public class RecvxActivity extends SDLActivity {
++    private boolean isPortrait = false;
++
++    @SuppressWarnings("unused")
++    public void toggleOrientation() {
++        runOnUiThread(() -> {
++            isPortrait = !isPortrait;
++            setRequestedOrientation(isPortrait
++                ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
++                : android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
++        });
++    }
++
+     @Override
+     protected String[] getLibraries() {
+         return new String[] { "main" };
+diff --git a/android/app/src/main/res/values/strings.xml b/android/app/src/main/res/values/strings.xml
+index 2d00ee6..7e3060c 100644
+--- a/android/app/src/main/res/values/strings.xml
++++ b/android/app/src/main/res/values/strings.xml
+@@ -1,3 +1,3 @@
+ <resources>
+-    <string name="app_name">CVX Enhanced Port</string>
++    <string name="app_name">维罗妮卡</string>
+ </resources>
+diff --git a/android/app/src/main/res/values/styles.xml b/android/app/src/main/res/values/styles.xml
+index dc79e72..81ccecb 100644
+--- a/android/app/src/main/res/values/styles.xml
++++ b/android/app/src/main/res/values/styles.xml
+@@ -3,6 +3,6 @@
+     <style name="AppTheme" parent="android:Theme.NoTitleBar.Fullscreen">
+         <item name="android:windowBackground">@android:color/black</item>
+     </style>
+-    <color name="ic_launcher_background">#0C1117</color>   <!-- the icon's dark edge (mipmap-anydpi-v26/ic_launcher.xml) -->
++    <color name="ic_launcher_background">#000000</color>   <!-- the icon's dark edge (mipmap-anydpi-v26/ic_launcher.xml) -->
+ 
+ </resources>
+diff --git a/android/gradle.properties b/android/gradle.properties
+index d24c4a1..94f4956 100644
+--- a/android/gradle.properties
++++ b/android/gradle.properties
+@@ -1,2 +1,2 @@
+-org.gradle.jvmargs=-Xmx2048m
++org.gradle.jvmargs=-Xmx4096m
+ android.useAndroidX=false
+diff --git a/android/settings.gradle b/android/settings.gradle
+index 02f53ca..a121f35 100644
+--- a/android/settings.gradle
++++ b/android/settings.gradle
+@@ -5,7 +5,7 @@ pluginManagement {
+     }
+ }
+ plugins {
+-    id 'com.android.application' version '8.7.3' apply false
++    id 'com.android.application' version '8.5.2' apply false
+ }
+ dependencyResolutionManagement {
+     repositories {
+diff --git a/pc/CMakeLists.txt b/pc/CMakeLists.txt
+index 4b428c9..87b09f9 100644
+--- a/pc/CMakeLists.txt
++++ b/pc/CMakeLists.txt
+@@ -72,6 +72,8 @@ FetchContent_Declare(miniupnpc URL https://github.com/miniupnp/miniupnp/archive/
+ FetchContent_Declare(libnatpmp URL https://github.com/miniupnp/libnatpmp/archive/134fc89e2781e154e40042641f4d8bcbe42579f1.tar.gz   # master of 2025-04-03 (no release tags)
+                      URL_HASH SHA256=be1864ed4e54a122590fd2de3824b085386b6e4aa9a91738c277c280ab8bf188 EXCLUDE_FROM_ALL)
+ FetchContent_MakeAvailable(miniupnpc libnatpmp)
++set_target_properties(natpmp PROPERTIES INTERFACE_INCLUDE_DIRECTORIES "")
++set_source_files_properties(src/net/portmap.c PROPERTIES INCLUDE_DIRECTORIES "${libnatpmp_SOURCE_DIR}")
+ 
+ # zstd (BSD-3-Clause): only its decompressor, for Wii disc images in Dolphin's RVZ format (src/import/rvz.c)
+ FetchContent_Declare(zstd URL https://github.com/facebook/zstd/archive/f8745da6ff1ad1e7bab384bd1f9d742439278e99.tar.gz   # v1.5.7
+@@ -163,7 +165,7 @@ target_compile_options(recvx_game PRIVATE
+ # decomp_declarations checks it there. Missing returns and uninitialized locals are listed by
+ # pc/tools/decomp_warnings.py. The port's own glue gets warnings.
+ set_source_files_properties(${GAME_SOURCES} PROPERTIES COMPILE_OPTIONS
+-    "-w;-Wno-incompatible-pointer-types;-Wno-int-conversion;-Wno-return-mismatch")
++    "-w;-Wno-incompatible-pointer-types;-Wno-int-conversion;-Wno-return-mismatch;-Wno-return-type")
+ set_source_files_properties(${GLUE_SOURCES} PROPERTIES COMPILE_OPTIONS "-Wall;-Wno-unused-function")
+ if(WIN32)
+     # GCC (not MSVC) bitfield layout, as on Linux and the EE
+@@ -404,7 +406,7 @@ add_executable(test_appear tests/test_appear.c src/host/actors.c)
+ add_test(NAME appear COMMAND test_appear)
+ 
+ # imports (src/import): SLD, TIM2, the glTF and .cvxm writers on a synthetic model
+-add_executable(test_import tests/test_import.c src/import/impmodel.c src/import/gdrom.c src/import/dc.c src/import/ob2.c src/import/uc.c src/import/uc_voice.c src/import/dsc.c src/import/dsc_voice.c src/import/rvz.c src/import/import.c src/import/lang.c src/host/glyphs.c src/host/actors.c src/host/fileio.c src/host/parse.c src/host/pc_math.c)
++add_executable(test_import tests/test_import.c src/import/impmodel.c src/import/gdrom.c src/import/dc.c src/import/ob2.c src/import/uc.c src/import/uc_voice.c src/import/dsc.c src/import/dsc_voice.c src/import/rvz.c src/import/import.c src/import/lang.c src/host/glyphs.c src/host/zh_font_data.c src/host/actors.c src/host/fileio.c src/host/parse.c src/host/pc_math.c)
+ target_link_libraries(test_import PRIVATE SDL3::SDL3 zstd_dec m)
+ add_test(NAME import COMMAND test_import ${CMAKE_CURRENT_BINARY_DIR})
+ 
+@@ -575,7 +577,7 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+     add_test(NAME ps2_bounds COMMAND test_ps2_bounds)
+     add_executable(fuzz_parsers tests/fuzz_parsers.c src/import/impmodel.c src/import/gdrom.c src/import/dc.c src/import/ob2.c
+                    src/import/uc.c src/import/dsc.c src/import/dsc_voice.c src/import/rvz.c src/import/import.c src/import/lang.c
+-                   src/host/glyphs.c src/host/actors.c src/host/fileio.c src/host/parse.c src/host/pc_math.c src/host/biorand_zip.c
++                   src/host/glyphs.c src/host/zh_font_data.c src/host/actors.c src/host/fileio.c src/host/parse.c src/host/pc_math.c src/host/biorand_zip.c
+                    src/net/biorand_dl.c src/net/sha256.c)   # (uc_voice.c: #included, its BRSTM reader is static)
+     target_compile_options(fuzz_parsers PRIVATE ${PARSE_CFLAGS} -O1 -g ${PARSE_SAN})
+     target_link_options(fuzz_parsers PRIVATE ${PARSE_SAN})
+diff --git a/pc/glue/cheat_glue.c b/pc/glue/cheat_glue.c
+index 674ef88..644ada2 100644
+--- a/pc/glue/cheat_glue.c
++++ b/pc/glue/cheat_glue.c
+@@ -367,11 +367,61 @@ static void publish(char* out, int size, const unsigned int* tab, int i)
+     __atomic_store_n(&out[0], name[0], __ATOMIC_RELEASE);
+ }
+ 
++static const char* const zh_item_names[CHEAT_ITEMS] = {
++    "无法使用", "火箭筒", "突击步枪", "狙击步枪", "霰弹枪", "手枪", "榴弹发射器", "弓弩",
++    "战斗匕首", "手枪", "改装手枪", "线性发射器", "手枪子弹", "马格南子弹", "霰弹", "榴弹",
++    "硫酸弹", "火焰弹", "弓弩箭", "M93R零件", "急救喷雾", "绿色草药", "红色草药", "蓝色草药",
++    "混合草药", "混合草药", "混合草药", "混合草药", "混合草药", "混合草药", "马格南子弹", "墨带",
++    "马格南手枪", "黄金鲁格", "冲锋枪", "火药箭药剂", "火药箭", "BOW毒气弹", "冲锋枪子弹", "防毒面具",
++    "步枪子弹", "硬铝箱", "突击步枪弹", "亚历山大耳坠", "亚历山大宝石", "阿尔弗雷德戒指", "阿尔弗雷德宝石", "囚犯日记",
++    "主任备忘录", "说明书", "开锁工具", "玻璃眼球", "钢琴卷轴", "方向盘", "起重机钥匙", "打火机",
++    "老鹰徽章板", "挎包", "地图", "老鹰纹章", "蚁后雕塑", "蚁王雕塑", "生化卡", "硬铝箱",
++    "雷管", "控制杆", "黄金蜻蜓", "银钥匙", "金钥匙", "陆军之证", "海军之证", "空军之证",
++    "带标签的钥匙", "身份证", "地图", "机场钥匙", "纹章卡", "骷髅画", "八音盒板", "蜻蜓雕塑",
++    "相册", "戟", "灭火器", "公文包", "挂锁钥匙", "TG-01", "特殊合金纹章", "阀门手柄",
++    "八角阀门手柄", "机房钥匙", "矿井钥匙", "条形码贴纸", "无菌室钥匙", "门把手", "电池组", "止血剂",
++    "转盘钥匙", "化药库钥匙", "克莱门特Σ", "克莱门特α", "坦克模型", "特殊合金纹章", "阿尔弗雷德便条", "生锈的剑",
++    "止血剂", "安全卡", "安全文件", "阿莱克西亚项圈", "阿莱克西亚宝石", "蚁后浮雕", "蚁王浮雕", "红宝石",
++    "蓝宝石", "插座", "方形阀门手柄", "血清", "陶罐", "镇纸", "白银蜻蜓", "白银蜻蜓",
++    "翅膀雕塑", "水晶球", "黄金蜻蜓", "黄金蜻蜓", "黄金蜻蜓", "文件", "花盆", "照片B",
++    "硬铝箱", "硬铝箱", "火药箭药剂", "强化手枪", "便条", "夹板", "卡片", "剪报",
++    "鲁格复制品", "蚁后浮雕", "全家福", "文件", "遥控器", "?", "M-100P", "卡利科子弹",
++    "克莱门特混合剂", "游玩手册", "?", "?", "?", "空灭火器", "方形插座", "?",
++    "银色纹章钥匙", "金色纹章钥匙", "查看/使用道具", "",
++};
++static const char* const zh_room_names[19] = {
++    "", "监狱:正门", "宫殿:保安室", "训练设施:休息室", "运输机:驾驶舱", "南极基地:控制室",
++    "训练设施:控制室", "训练设施:地下", "南极基地:控制室", "南极基地:储藏室", "监狱:观察室",
++    "南极基地:大厅", "第二部开始", "克里斯篇", "机场:电梯", "机场:电梯",
++    "训练设施:宿舍", "训练设施:宿舍", "公馆:储藏室",
++};
++
++static void publish_utf8(char* out, int size, const char* s)
++{
++    char name[32] = { 0 };
++    int lim = size < (int)sizeof(name) ? size : (int)sizeof(name);
++    strncpy(name, s ? s : "", (size_t)(lim - 1));
++    if (!memcmp(name, out, (size_t)size)) return;
++    __atomic_store_n(&out[0], 0, __ATOMIC_RELEASE);
++    memcpy(out + 1, name + 1, (size_t)(size - 1));
++    __atomic_store_n(&out[0], name[0], __ATOMIC_RELEASE);
++}
++
+ static void read_names(void)
+ {
+     static const unsigned int* built;
+-    if (sys->mes_ip == built) return;
++    static int built_lang = -1;
++    int lang = lang_installed(g_lang) ? g_lang : LANG_EN;
++    if (sys->mes_ip == built && lang == built_lang) return;
+     built = sys->mes_ip;
++    built_lang = lang;
++    if (lang == LANG_ZH) {
++        /* SLPS_950.26's SYSMES.ALD indexes 0..1605 of its own font atlas, which glyphs.c cannot reverse-map
++           via zh_cells (UI extension cells 1620..2915). Publish exact UTF-8 Chinese names instead. */
++        for (int id = 0; id < CHEAT_ITEMS; id++) publish_utf8(g_cheat.names[id], sizeof(g_cheat.names[id]), zh_item_names[id]);
++        for (int k = 1; k < 19; k++) publish_utf8(g_cheat.rooms[k], sizeof(g_cheat.rooms[k]), zh_room_names[k]);
++        return;
++    }
+     for (int id = 0; id < CHEAT_ITEMS; id++) publish(g_cheat.names[id], sizeof(g_cheat.names[id]), sys->mes_ip, id);
+     /* the save menu's room names (the teleport lists, pc/src/host/teleport.c): message 215 + RoomNameSwitch of the second table */
+     for (int k = 1; k < 19 && sys->mes_sp && sys->mes_sp[0] > 233; k++) publish(g_cheat.rooms[k], sizeof(g_cheat.rooms[k]), sys->mes_sp, 215 + k);
+diff --git a/pc/glue/lang_glue.c b/pc/glue/lang_glue.c
+index 8cbc514..d3ea8e3 100644
+--- a/pc/glue/lang_glue.c
++++ b/pc/glue/lang_glue.c
+@@ -291,8 +291,10 @@ static const uint64_t* font_banks(int l)
+     if (font_banks_of == l) return banks;
+     font_banks_of = l;
+     banks[0] = banks[1] = 0;
+-    snprintf(p, sizeof(p), "%s/SYSTEM.AFS/1", lang_dir(l) ? lang_dir(l) : "");
+-    if (!lang_dir(l) || !(f = pc_fopen(p, "rb"))) return banks;
++    const char* ld = lang_dir(l);
++    if (!ld) return banks;
++    snprintf(p, sizeof(p), "%s/SYSTEM.AFS/1", ld);
++    if (!(f = pc_fopen(p, "rb"))) return banks;
+     if (!fseek(f, 0, SEEK_END) && (n = ftell(f)) > 0 && n <= (16 << 20) && !fseek(f, 0, SEEK_SET) && (b = malloc(n))) {
+         if (fread(b, 1, n, f) == (size_t)n) pc_lang_banks(b, (uint32_t)n, font_keep(l), banks);
+         free(b);
+@@ -431,7 +433,7 @@ static void font_colours(unsigned char* d, uint32_t n, unsigned char** tims, int
+    Language setting changed (the game loads that font with the next screen). The first textures of the language's
+    SYSTEM.AFS/1 (as bhSetFontTexture finds them), outside the address window; two kept (the subtitles' and our
+    texts' languages), each in its own DMA slot. */
+-typedef struct { int lang, n; NJS_TEXNAME name[4]; NJS_TEXMEMLIST mem[4]; NJS_TEXLIST list; } XFont;
++typedef struct { int lang, n; NJS_TEXNAME name[8]; NJS_TEXMEMLIST mem[8]; NJS_TEXLIST list; } XFont;
+ static XFont xf[2] = { { -1 }, { -1 } };
+ static int xf_last;   /* the one used last (a third language replaces the other) */
+ 
+@@ -451,7 +453,7 @@ static XFont* other_font(int l)
+     char p[1300];
+     FILE* f;
+     long n = 0;
+-    unsigned char *b = NULL, *dp, *tims[4];
++    unsigned char *b = NULL, *dp, *tims[8];
+     uint32_t sz;
+     int k = xf[0].lang == l ? 0 : xf[1].lang == l ? 1 : -1;
+     XFont* x;
+@@ -459,9 +461,10 @@ static XFont* other_font(int l)
+     x = &xf[xf_last ^= 1];
+     memset(x, 0, sizeof(*x));
+     x->lang = l;
+-    snprintf(p, sizeof(p), "%s/SYSTEM.AFS/1", l == LANG_EN ? "(disc)" : lang_dir(l) ? lang_dir(l) : "");
++    const char* ld = l == LANG_EN ? "(disc)" : lang_dir(l);
++    if (!ld) return NULL;
++    snprintf(p, sizeof(p), "%s/SYSTEM.AFS/1", ld);
+     if (l == LANG_EN) n = us_font(xf_last ? DMA_FONT2 : DMA_FONT, &b);   /* (the Latin letters of Arabic texts) */
+-    else if (!lang_dir(l)) return NULL;
+     else if ((f = pc_fopen(p, "rb"))) {
+         if (fseek(f, 0, SEEK_END) || (n = ftell(f)) < 64 || n > (16 << 20) || fseek(f, 0, SEEK_SET) ||
+             !(b = ps2_dma_alloc(xf_last ? DMA_FONT2 : DMA_FONT, (uint32_t)n)) || fread(b, 1, n, f) != (size_t)n) n = 0;
+@@ -519,7 +522,7 @@ static float width_of(int l, int code)
+         int c = lang_cell(l, code);
+         return c >= 0 ? (c < info[l].nw ? info[l].w[c] : 0) : code < 108 ? FontSz[code] : 0;
+     }
+-    if (l == LANG_KO && code > 0 && code < LANG_JA_BASE && lang_cell(l, code) < 0) return FontSz[code];   /* (no look-alike: the US font's) */
++    if ((l == LANG_KO || l == LANG_ZH) && code > 0 && code < LANG_JA_BASE && lang_cell(l, code) < 0) return FontSz[code];   /* (no look-alike: the US font's) */
+     if (lang_cjk(l)) return code < LANG_JA_BASE && code < info[l].nw ? info[l].w[code] : code == 0 ? 14 : lang_cell(l, code) >= 0 ? 28 : 0;
+     if (l == LANG_EN) return code < 108 ? FontSz[code] : 0;
+     return code < info[l].nw ? info[l].w[code] : 0;
+@@ -529,6 +532,7 @@ static float space_of(int l) { return lang_cjk(l) ? 28 : 14; }
+ /* a code of another language's font (lang.h LANG_OTHER): its language, *code its own code; -1 none */
+ static int other_of(int* code)
+ {
++    if (*code >= 0xD800 && *code < 0xF800) { *code -= 0xD800; return LANG_ZH; }
+     int l = *code >= LANG_OTHER_BASE && *code < 0xFE00 ? (*code - LANG_OTHER_BASE) >> 11 : LANG_COUNT;
+     if (l >= LANG_COUNT) return -1;
+     *code &= 0x7FF;
+@@ -560,6 +564,73 @@ static float shift_of(int l, int code)
+     return lang_cjk(l) && code < LANG_JA_BASE && code < info[l].nw && info[l].ox[code] ? info[l].ox[code] - 32.0f : 0;
+ }
+ 
++static XFont zh_ext;
++static unsigned char* zh_game_buf;
++static unsigned char* zh_ext_buf;
++static int zh_ext_tried;
++
++static unsigned char* read_bin_file(const char* path, long* out_n)
++{
++    FILE* f = pc_fopen(path, "rb");
++    if (!f) return NULL;
++    fseek(f, 0, SEEK_END);
++    long n = ftell(f);
++    fseek(f, 0, SEEK_SET);
++    /* Clut_Load_Func always uploads 64 qwords (1024 bytes) from pClut even for 128-byte 4bpp CLUTs;
++       pad tail with 2048 zero bytes so the last TIM2 never over-reads into a Scudo guard page. */
++    unsigned char* b = n >= 64 && n <= (8 << 20) ? calloc((size_t)n + 2048, 1) : NULL;
++    if (!b || fread(b, 1, (size_t)n, f) != (size_t)n) { free(b); b = NULL; n = 0; }
++    fclose(f);
++    *out_n = n;
++    return b;
++}
++
++static XFont* zh_ext_font(void)
++{
++    if (zh_ext_tried) return zh_ext.n ? &zh_ext : NULL;
++    zh_ext_tried = 1;
++    const char* d = lang_dir(LANG_ZH);
++    if (!d) return NULL;
++    char p[1300];
++    unsigned char* tims[8];
++    int total = 0;
++    long ng = 0, nf = 0;
++    snprintf(p, sizeof(p), "%s/ZH_GAME.BIN", d);
++    if ((zh_game_buf = read_bin_file(p, &ng)))
++        total += tim_chunks(zh_game_buf, (uint32_t)ng, tims + total, 1);
++    if (!total) {
++        /* 留空第 0 张给 ZH_GAME.BIN 位，避免 UI 字库索引错位 */
++        host_log("lang: warning: %s missing\n", p);
++    }
++    snprintf(p, sizeof(p), "%s/ZH_FONT.BIN", d);
++    if ((zh_ext_buf = read_bin_file(p, &nf))) {
++        total += tim_chunks(zh_ext_buf, (uint32_t)nf, tims + total, 8 - total);
++    } else {
++        extern const unsigned char zh_font_bin_data[];
++        extern const unsigned int zh_font_bin_size;
++        if ((zh_ext_buf = calloc((size_t)zh_font_bin_size + 2048, 1))) {
++            memcpy(zh_ext_buf, zh_font_bin_data, zh_font_bin_size);
++            nf = (long)zh_font_bin_size;
++            total += tim_chunks(zh_ext_buf, (uint32_t)nf, tims + total, 8 - total);
++        }
++    }
++    if (!total) { free(zh_game_buf); zh_game_buf = NULL; free(zh_ext_buf); zh_ext_buf = NULL; return NULL; }
++    zh_ext.lang = LANG_ZH;
++    zh_ext.n = total;
++    for (int i = 0; i < zh_ext.n; i++) tex_set(&zh_ext.name[i], &zh_ext.mem[i], tims[i]);
++    zh_ext.list.textures = zh_ext.name;
++    zh_ext.list.nbTexture = zh_ext.n;
++    {
++        extern NJS_TEXLIST* Ps2_current_texlist;
++        NJS_TEXLIST* was = Ps2_current_texlist;
++        njSetTexture(&zh_ext.list);
++        for (int i = 0; i < zh_ext.n; i++) pc_tex_keep_original(i);
++        if (was) njSetTexture(was);
++    }
++    host_log("lang: loaded Chinese ext fonts (%d textures: game=%ldB ui=%ldB)\n", zh_ext.n, ng, nf);
++    return &zh_ext;
++}
++
+ int pc_font_glyph(int code, void** texlist, float* dx)
+ {
+     int l = other_of(&code);
+@@ -568,7 +639,7 @@ int pc_font_glyph(int code, void** texlist, float* dx)
+         if (!x) return -1;
+         *texlist = &x->list;
+     } else l = font_lang;
+-    if ((l == LANG_AR || l == LANG_KO) && code < LANG_AR_BASE && lang_cell(l, code) < 0) {   /* the Arabic font has no Latin letters, the Korean no / + ...: the US font's */
++    if ((l == LANG_AR || l == LANG_KO || l == LANG_ZH) && code < LANG_AR_BASE && lang_cell(l, code) < 0) {   /* fallback to US font */
+         XFont* x = other_font(LANG_EN);
+         if (!x) return -1;
+         *texlist = &x->list;
+@@ -576,7 +647,14 @@ int pc_font_glyph(int code, void** texlist, float* dx)
+         return code;
+     }
+     *dx = shift_of(l, code);
+-    return lang_cell(l, code);
++    int cell = lang_cell(l, code);
++    if (l == LANG_ZH && cell >= 1296) {
++        XFont* zx = zh_ext_font();
++        if (!zx) return -1;
++        *texlist = &zx->list;
++        return cell - 1296;
++    }
++    return cell;
+ }
+ 
+ /* the language whose font has the script of the UTF-8 letter at s: Arabic (U+0600..U+06FF, the presentation forms
+@@ -588,7 +666,8 @@ static int script_at(const char* s)
+     if ((a >= 0xD8 && a <= 0xDB) || (a == 0xEF && b >= 0xAD && b <= 0xBB)) return LANG_AR;
+     if ((a == 0xEA && b >= 0xB0) || a == 0xEB || a == 0xEC || (a == 0xED && b < 0x9F)) return LANG_KO;
+     if (a == 0xD0 || a == 0xD1) return LANG_RU;
+-    if ((a == 0xE3 && b >= 0x81 && b <= 0x83) || (a >= 0xE4 && a <= 0xE9)) return LANG_JA;
++    if ((a == 0xE3 && b >= 0x81 && b <= 0x83)) return LANG_JA;
++    if (a >= 0xE4 && a <= 0xE9) return lang_installed(LANG_ZH) ? LANG_ZH : LANG_JA;
+     return -1;
+ }
+ 
+diff --git a/pc/glue/lobby_glue.c b/pc/glue/lobby_glue.c
+index f93361e..7911463 100644
+--- a/pc/glue/lobby_glue.c
++++ b/pc/glue/lobby_glue.c
+@@ -1075,6 +1075,15 @@ static void title_version(void)
+         text(x, y, label[i], VER_SC, a | 0xC8C8C8);
+         ver_text(x + lw, y, val[i], VER_SC, a | col[i], 1);
+     }
++    if (lang_installed(LANG_ZH)) {
++        const char* s1 = "哔哩哔哩：metalmouse 移植/汉化";
++        const char* s2 = "免费分享/请勿商用";
++        int was_raw = text_raw;
++        text_raw = 1;
++        text_c(320.0f, 445.0f, s1, VER_SC, a | 0xFFE600);
++        text_c(320.0f, 459.0f, s2, VER_SC, a | 0xFFE600);
++        text_raw = was_raw;
++    }
+     AdvEasySetTextureList(0);   /* the title's texture list again */
+ }
+ 
+diff --git a/pc/glue/touch_glue.c b/pc/glue/touch_glue.c
+index 70fe2e9..0c5d731 100644
+--- a/pc/glue/touch_glue.c
++++ b/pc/glue/touch_glue.c
+@@ -159,6 +159,9 @@ static void draw_ctl(int i, const TouchCtl* c, int down, float dx, float dy, int
+     case TC_FEDIT:
+         pill(c, tr("Edit Touch Layout"), NULL, 0, down, s, 1);
+         break;
++    case TC_ORIENT:
++        pill(c, tr("Rotate Screen"), NULL, 0, down, s, 1);
++        break;
+     case TC_CLOSE:
+         pill(c, tr("CLOSE"), NULL, 0, down, ts, 0);
+         break;
+diff --git a/pc/src/gs/gs_gl.c b/pc/src/gs/gs_gl.c
+index ff1ed21..5e709a0 100644
+--- a/pc/src/gs/gs_gl.c
++++ b/pc/src/gs/gs_gl.c
+@@ -759,7 +759,11 @@ static float auto_scale(void)
+     }
+     SDL_GetWindowSizeInPixels(g_window, &ww, &wh);
+     s = floorf((float)wh / 448.0f + 0.5f);
++#ifdef __ANDROID__
++    return s < 2.0f ? 2.0f : s > (float)cap ? (float)cap : s;
++#else
+     return s < 1.0f ? 1.0f : s > (float)cap ? (float)cap : s;
++#endif
+ }
+ static int drs_cap(void);
+ static int wanted_margin(void);
+@@ -1422,7 +1426,11 @@ static void drs_update(uint64_t now)
+     f = (double)(s + 1) * (s + 1) / ((double)s * s);
+     drs.t0 = now; drs.ms[0] = drs.ms[1] = 0; drs.n[0] = drs.n[1] = 0; drs.presents = drs.execs = 0;
+     if (drs.skip) { drs.skip--; return; }   /* the second after a change: resampled targets, new shaders' warm-up */
++#ifdef __ANDROID__
++    if (u > 0.9 && missing && s > 2) { drs.under = 0; if (++drs.over < 2) return; }
++#else
+     if (u > 0.9 && missing && s > 1) { drs.under = 0; if (++drs.over < 2) return; }
++#endif
+     else if (s < top && u * f < 0.7) { drs.over = 0; if (++drs.under < 5) return; }
+     else { drs.over = drs.under = 0; return; }
+     drs.cap = drs.over ? s - 1 : s + 1;
+diff --git a/pc/src/host/android.c b/pc/src/host/android.c
+index dc3404c..cabd2e4 100644
+--- a/pc/src/host/android.c
++++ b/pc/src/host/android.c
+@@ -22,6 +22,8 @@
+ #include "settings.h"
+ #include <SDL3/SDL.h>
+ #include <android/log.h>
++#include <android/asset_manager.h>
++#include <android/asset_manager_jni.h>
+ #include <errno.h>
+ #include <jni.h>
+ #include <pthread.h>
+@@ -36,6 +38,86 @@
+ /* the app's folder (NULL: none). SDL's file functions (SDL_GetPathInfo, SDL_CreateDirectory, SDL_EnumerateDirectory,
+    SDL_IOFromFile, ...) take a relative path from the app's internal folder (getFilesDir), not from the working
+    directory: save/ (host.c home_dir) and mods/ (RECVX_MODS, read wherever the mods are) become absolute paths here */
++static pthread_mutex_t asset_lock = PTHREAD_MUTEX_INITIALIZER;
++static jobject g_asset_mgr_ref;
++static AAssetManager* g_asset_mgr;
++
++static AAssetManager* get_asset_mgr(void)
++{
++    pthread_mutex_lock(&asset_lock);
++    if (!g_asset_mgr) {
++        JNIEnv* env = (JNIEnv*)SDL_GetAndroidJNIEnv();
++        jobject act = (jobject)SDL_GetAndroidActivity();
++        if (env && act) {
++            jclass cls = (*env)->GetObjectClass(env, act);
++            jmethodID mid = (*env)->GetMethodID(env, cls, "getAssets", "()Landroid/content/res/AssetManager;");
++            jobject mgr = (*env)->CallObjectMethod(env, act, mid);
++            if (mgr) {
++                g_asset_mgr_ref = (*env)->NewGlobalRef(env, mgr);
++                g_asset_mgr = AAssetManager_fromJava(env, g_asset_mgr_ref);
++                (*env)->DeleteLocalRef(env, mgr);
++            }
++            (*env)->DeleteLocalRef(env, cls);
++            (*env)->DeleteLocalRef(env, act);
++        }
++    }
++    pthread_mutex_unlock(&asset_lock);
++    return g_asset_mgr;
++}
++
++static void mkdirs_for_file(const char* path)
++{
++    char tmp[1100];
++    SDL_strlcpy(tmp, path, sizeof(tmp));
++    for (char* p = tmp + 1; *p; p++) {
++        if (*p == '/') { *p = 0; mkdir(tmp, 0775); *p = '/'; }
++    }
++}
++
++static void android_extract_assets(void)
++{
++    int need_font_v2 = access("mods/import/slps95026zh/zh_font_v2.flag", F_OK) != 0;
++    if (access("mods/import/slps95026zh/zh-CN/lang.txt", F_OK) == 0 &&
++        access("mods/import/slps95026zh/version.txt", F_OK) == 0 && !need_font_v2) return;
++    AAssetManager* mgr = get_asset_mgr();
++    if (!mgr) return;
++    AAsset* mf = AAssetManager_open(mgr, "mods_manifest.txt", AASSET_MODE_BUFFER);
++    if (!mf) return;
++    off_t mlen = AAsset_getLength(mf);
++    char* mbuf = mlen > 0 && mlen < (1 << 20) ? malloc((size_t)mlen + 1) : NULL;
++    if (mbuf) {
++        int r = AAsset_read(mf, mbuf, (size_t)mlen);
++        if (r > 0) {
++            mbuf[r] = 0;
++            char* saveptr = NULL;
++            unsigned char* copybuf = malloc(64 * 1024);
++            for (char* line = strtok_r(mbuf, "\r\n", &saveptr); line && copybuf; line = strtok_r(NULL, "\r\n", &saveptr)) {
++                int is_zh_font = !strcmp(line, "mods/import/slps95026zh/zh-CN/ZH_FONT.BIN");
++                if (!*line || (access(line, F_OK) == 0 && !(need_font_v2 && is_zh_font))) continue;
++                AAsset* a = AAssetManager_open(mgr, line, AASSET_MODE_STREAMING);
++                if (!a) continue;
++                mkdirs_for_file(line);
++                FILE* out = fopen(line, "wb");
++                if (out) {
++                    int n;
++                    while ((n = AAsset_read(a, copybuf, 64 * 1024)) > 0) fwrite(copybuf, 1, (size_t)n, out);
++                    fclose(out);
++                }
++                AAsset_close(a);
++            }
++            free(copybuf);
++            if (need_font_v2) {
++                mkdirs_for_file("mods/import/slps95026zh/zh_font_v2.flag");
++                FILE* fl = fopen("mods/import/slps95026zh/zh_font_v2.flag", "wb");
++                if (fl) { fputs("2\n", fl); fclose(fl); }
++            }
++            __android_log_print(ANDROID_LOG_INFO, "recvx", "extracted bundled zh-CN assets");
++        }
++        free(mbuf);
++    }
++    AAsset_close(mf);
++}
++
+ const char* android_home(void)
+ {
+     const char* d = (SDL_GetAndroidExternalStorageState() & SDL_ANDROID_EXTERNAL_STORAGE_WRITE) ? SDL_GetAndroidExternalStoragePath() : NULL;
+@@ -47,15 +129,18 @@ const char* android_home(void)
+         SDL_SetEnvironmentVariable(SDL_GetEnvironment(), "RECVX_MODS", m, false);   /* (SDL_getenv) */
+         setenv("RECVX_MODS", m, 0);   /* (getenv: variants.c) */
+     }
++    android_extract_assets();
+     return d;
+ }
+ 
+-typedef struct { int fd; off64_t pos; } CFile;
++typedef struct { int fd; off64_t start, len, pos; int is_asset; } CFile;
+ static int c_read(void* p, char* buf, int n)
+ {
+     CFile* c = p;
++    if (c->is_asset && c->pos >= c->len) return 0;
++    if (c->is_asset && c->pos + n > c->len) n = (int)(c->len - c->pos);
+     ssize_t k;
+-    do k = pread64(c->fd, buf, (size_t)n, c->pos); while (k < 0 && errno == EINTR);
++    do k = pread64(c->fd, buf, (size_t)n, c->start + c->pos); while (k < 0 && errno == EINTR);
+     if (k > 0) c->pos += k;
+     return (int)k;
+ }
+@@ -63,7 +148,7 @@ static fpos64_t c_seek(void* p, fpos64_t off, int whence)
+ {
+     CFile* c = p;
+     struct stat st;
+-    off64_t base = whence == SEEK_SET ? 0 : whence == SEEK_CUR ? c->pos : fstat(c->fd, &st) ? -1 : st.st_size;
++    off64_t base = whence == SEEK_SET ? 0 : whence == SEEK_CUR ? c->pos : c->is_asset ? c->len : (fstat(c->fd, &st) ? -1 : st.st_size);
+     if (base < 0 || base + off < 0) { errno = EINVAL; return -1; }
+     return c->pos = base + off;
+ }
+@@ -76,10 +161,12 @@ static struct { char* uri; SDL_IOStream* io; int fd, refs; unsigned used; } open
+ static int c_close(void* p)
+ {
+     CFile* c = p;
+-    pthread_mutex_lock(&uri_lock);
+-    for (int i = 0; i < URIS; i++)
+-        if (open_uris[i].uri && open_uris[i].fd == c->fd) { open_uris[i].refs--; break; }
+-    pthread_mutex_unlock(&uri_lock);
++    if (!c->is_asset) {
++        pthread_mutex_lock(&uri_lock);
++        for (int i = 0; i < URIS && open_uris[i].uri; i++)
++            if (open_uris[i].fd == c->fd) { open_uris[i].refs--; break; }
++        pthread_mutex_unlock(&uri_lock);
++    }
+     free(c);
+     return 0;
+ }
+@@ -104,7 +191,43 @@ static int open_fd(const char* uri, SDL_IOStream** io)
+     return d > 2 ? d : -1;
+ }
+ 
+-/* the disc image (or an import's) by its content:// URI, read-only; NULL as fopen */
++static FILE* android_open_asset_iso(const char* name)
++{
++    static pthread_mutex_t iso_lock = PTHREAD_MUTEX_INITIALIZER;
++    static AAsset* g_iso_asset;
++    static int g_iso_fd = -1;
++    static off64_t g_iso_start, g_iso_len;
++    pthread_mutex_lock(&iso_lock);
++    if (g_iso_fd < 0) {
++        AAssetManager* mgr = get_asset_mgr();
++        if (mgr) {
++            AAsset* a = AAssetManager_open(mgr, name, AASSET_MODE_UNKNOWN);
++            if (a) {
++                off_t st = 0, ln = 0;
++                int fd = AAsset_openFileDescriptor(a, &st, &ln);
++                if (fd >= 0) {
++                    g_iso_asset = a;
++                    g_iso_fd = fd;
++                    g_iso_start = (off64_t)st;
++                    g_iso_len = (off64_t)ln;
++                    __android_log_print(ANDROID_LOG_INFO, "recvx", "opened asset %s (start=%lld, len=%lld)", name, (long long)g_iso_start, (long long)g_iso_len);
++                } else {
++                    AAsset_close(a);
++                }
++            }
++        }
++    }
++    pthread_mutex_unlock(&iso_lock);
++    if (g_iso_fd < 0) { errno = ENOENT; return NULL; }
++    CFile* c = calloc(1, sizeof(*c));
++    if (!c) return NULL;
++    c->fd = g_iso_fd; c->start = g_iso_start; c->len = g_iso_len; c->is_asset = 1;
++    FILE* f = funopen64(c, c_read, NULL, c_seek, c_close);
++    if (!f) free(c);
++    return f;
++}
++
++/* the disc image (or an import's) by its content:// URI or asset://, read-only; NULL as fopen */
+ FILE* android_fopen_uri(const char* uri, const char* mode)
+ {
+     static unsigned clock;
+@@ -112,6 +235,7 @@ FILE* android_fopen_uri(const char* uri, const char* mode)
+     CFile* c;
+     FILE* f = NULL;
+     if (strchr(mode, 'w') || strchr(mode, 'a') || strchr(mode, '+')) { errno = EROFS; return NULL; }
++    if (!strncmp(uri, "asset://", 8)) return android_open_asset_iso(uri + 8);
+     pthread_mutex_lock(&uri_lock);
+     for (int i = 0; i < URIS && k < 0; i++)
+         if (open_uris[i].uri && !strcmp(open_uris[i].uri, uri)) k = i;
+@@ -136,8 +260,8 @@ FILE* android_fopen_uri(const char* uri, const char* mode)
+             if (!open_uris[k].uri) { SDL_CloseIO(io); k = -1; }
+         }
+     }
+-    if (k >= 0 && (c = malloc(sizeof(*c)))) {
+-        c->fd = open_uris[k].fd; c->pos = 0;
++    if (k >= 0 && (c = calloc(1, sizeof(*c)))) {
++        c->fd = open_uris[k].fd; c->pos = 0; c->is_asset = 0;
+         if ((f = funopen64(c, c_read, NULL, c_seek, c_close))) open_uris[k].refs++, open_uris[k].used = ++clock;
+         else free(c);
+     }
+@@ -172,6 +296,24 @@ static bool SDLCALL watch(void* ud, SDL_Event* e)
+     return true;
+ }
+ 
++static int g_portrait;
++int android_is_portrait(void) { return g_portrait; }
++void android_toggle_orientation(void)
++{
++    g_portrait = !g_portrait;
++    SDL_SetHint(SDL_HINT_ORIENTATIONS, g_portrait ? "Portrait" : "LandscapeLeft LandscapeRight");
++    JNIEnv* env = (JNIEnv*)SDL_GetAndroidJNIEnv();
++    jobject act = (jobject)SDL_GetAndroidActivity();
++    if (env && act) {
++        jclass cls = (*env)->GetObjectClass(env, act);
++        jmethodID mid = (*env)->GetMethodID(env, cls, "toggleOrientation", "()V");
++        if (mid) (*env)->CallVoidMethod(env, act, mid);
++        (*env)->DeleteLocalRef(env, cls);
++        (*env)->DeleteLocalRef(env, act);
++    }
++    host_log("android: orientation -> %s\n", g_portrait ? "portrait" : "landscape");
++}
++
+ /* main(), before SDL_Init: the hints SDL reads at start */
+ void android_init(void)
+ {
+diff --git a/pc/src/host/config.c b/pc/src/host/config.c
+index 16e2280..6ec9cd6 100644
+--- a/pc/src/host/config.c
++++ b/pc/src/host/config.c
+@@ -121,6 +121,8 @@ static const struct { const char* key; int* val; int lo, hi; } keys[] = {
+     { "touch_stick", &g_touch.stick, 0, 1 },     /* 0 floating, 1 fixed */
+     { "touch_look", &g_touch.look, 10, 300 },
+     { "touch_vibration", &g_touch.vibrate, 0, 1 },
++    { "touch_gyro", &g_touch.gyro, 0, 2 },
++    { "touch_gyro_sens", &g_touch.gyro_sens, 10, 300 },
+     { "input_source", &g_input_source, 0, 2 },            /* INPUT_*: Auto, Keyboard/mouse only, Gamepad only */
+     { "input_pad", &g_input_pad, 0, 4 },                  /* 0 any gamepad, n player n's (bindings.c) */
+     { "fixed_cam_controls", &g_modern_on, 0, 2 },        /* fixed cameras: 0 classic (tank), 1 modern (camera-relative), 2 combined */
+@@ -276,6 +278,8 @@ static void unreadable(const char* p, int err)
+     SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_WARNING, "Code: Veronica X", msg, NULL);   /* (before SDL_Init is allowed) */
+ }
+ 
++int g_lang_ini_seen, g_subs_ini_seen, g_pics_ini_seen, g_tr_ov_ini_seen;
++
+ void config_load(void)
+ {
+     char p[1100], line[1100], k[64], val[128];
+@@ -313,7 +317,7 @@ void config_load(void)
+         else if (sscanf(line, " import_shown_version = %d", &import_shown_version) == 1) continue;   /* F9 imports (pc/src/import) */
+         else if (sscanf(line, " import_noask = %d", &g_import.noask) == 1) continue;   /* DON'T ASK AGAIN about older imports (import.h) */
+         else if (!strncmp(line, "import_", 7) && import_iso_line(line)) continue;   /* import_<key>_iso */
+-        else if (sscanf(line, " language = %7s", k) == 1) { for (int l = 0; l < LANG_COUNT; l++) if (!strcmp(k, lang_codes[l])) g_lang = l; continue; }   /* (lang.h) */
++        else if (sscanf(line, " language = %7s", k) == 1) { for (int l = 0; l < LANG_COUNT; l++) if (!strcmp(k, lang_codes[l])) { g_lang = l; g_lang_ini_seen = 1; } continue; }   /* (lang.h) */
+         else if (sscanf(line, " biorand_cli_digest = %71s", g_biorand_cli_digest) == 1) continue;   /* the installed BioRand CLI (biorand_dl.h) */
+         else if (sscanf(line, " update_skip = %31s", g_update_skip) == 1) continue;   /* SKIP THIS VERSION (update.h) */
+         else if (sscanf(line, " whatsnew_seen = %31s", g_whatsnew_seen) == 1) continue;   /* WHAT'S NEW opened in this version (changelog.h) */
+@@ -328,7 +332,12 @@ void config_load(void)
+         else if (sscanf(line, " %63[a-z_0-9] = %127[^\r\n]", k, val) == 2 && wpn_ini_line(k, val)) continue;   /* weapon shortcuts (weapons.h) */
+         else if (sscanf(line, " %63[a-z_0-9] = %d", k, &v) == 2)
+             for (size_t i = 0; i < SDL_arraysize(keys); i++)
+-                if (!strcmp(k, keys[i].key) && v >= keys[i].lo && v <= keys[i].hi) *keys[i].val = v;
++                if (!strcmp(k, keys[i].key) && v >= keys[i].lo && v <= keys[i].hi) {
++                    *keys[i].val = v;
++                    if (!strcmp(k, "subtitles")) g_subs_ini_seen = 1;
++                    else if (!strcmp(k, "translated_pictures")) g_pics_ini_seen = 1;
++                    else if (!strcmp(k, "translate_overlay")) g_tr_ov_ini_seen = 1;
++                }
+     if (ferror(f)) unreadable(p, errno);   /* (part read) */
+     if (!import_shown_version)   /* a file from before the checkboxes (it wrote only = 0, absent was shown): its imported games stay
+                                     checked after updating; only a new install starts them unchecked */
+diff --git a/pc/src/host/fileio.c b/pc/src/host/fileio.c
+index a8c4a0e..d86e0dd 100644
+--- a/pc/src/host/fileio.c
++++ b/pc/src/host/fileio.c
+@@ -44,7 +44,7 @@ FILE* pc_fopen(const char* path, const char* mode)
+ #ifdef __ANDROID__
+     /* android.c: a disc image the file picker gave (weak: the tests link fileio.c without it) */
+     extern FILE* android_fopen_uri(const char* uri, const char* mode) __attribute__((weak));
+-    if (!strncmp(path, "content://", 10)) return android_fopen_uri ? android_fopen_uri(path, mode) : NULL;
++    if (!strncmp(path, "content://", 10) || !strncmp(path, "asset://", 8)) return android_fopen_uri ? android_fopen_uri(path, mode) : NULL;
+ #endif
+     return fopen(path, mode);
+ #endif
+diff --git a/pc/src/host/glyphs.c b/pc/src/host/glyphs.c
+index 525fe78..e423b7d 100644
+--- a/pc/src/host/glyphs.c
++++ b/pc/src/host/glyphs.c
+@@ -169,17 +169,20 @@ static const struct { unsigned char code; short cell; } ja_signs[] = {
+ static const struct { unsigned char code; short cell; } ko_signs[] = {
+     { 28, 52 }, { 29, 53 }, { 32, 244 }, { 62, 240 }, { 91, 243 }, { 92, 242 }, { 2, 171 }, { 7, 280 },
+ };
++#include "zh_cells.inc"
++static const struct { unsigned char code; short cell; } zh_signs[] = { { 0, 0 } };
+ typedef struct { unsigned u; short cell; } CjkChar;
+ typedef struct Cjk {
+     const char* cells;
+     const struct { unsigned char code; short cell; } * signs;
+-    int nsigns, n;
++    int nsigns, base, max_cells, n;
+     CjkChar* index;              /* the cells' characters, sorted (heap) */
+     short alias[LANG_JA_BASE];
+ } Cjk;
+-static Cjk cjk[2] = { { ja_cells, (const void*)ja_signs, sizeof(ja_signs) / sizeof(ja_signs[0]) },
+-                      { ko_cells, (const void*)ko_signs, sizeof(ko_signs) / sizeof(ko_signs[0]) } };
+-static Cjk* cjk_of(int l) { return &cjk[l == LANG_KO]; }
++static Cjk cjk[3] = { { ja_cells, (const void*)ja_signs, sizeof(ja_signs) / sizeof(ja_signs[0]), 0, JA_CELLS },
++                      { ko_cells, (const void*)ko_signs, sizeof(ko_signs) / sizeof(ko_signs[0]), 0, JA_CELLS },
++                      { zh_cells, (const void*)zh_signs, 0, 1620, 2916 } };
++static Cjk* cjk_of(int l) { return &cjk[l == LANG_ZH ? 2 : l == LANG_KO ? 1 : 0]; }
+ 
+ static unsigned utf8_next(const char** s)
+ {
+@@ -199,19 +202,19 @@ static Cjk* cjk_init(int l)
+ {
+     Cjk* f = cjk_of(l);
+     const char* s = f->cells;
+-    if (f->index || !(f->index = malloc(JA_CELLS * sizeof(*f->index)))) return f;
+-    for (int c = 0; c < JA_CELLS && *s; c++) {
++    if (f->index || !(f->index = malloc((size_t)(f->max_cells - f->base) * sizeof(*f->index)))) return f;
++    for (int c = 0; c < f->max_cells - f->base && *s; c++) {
+         unsigned u = utf8_next(&s);
+         int dup = 0;
+         for (int k = 0; k < f->n && !dup; k++) dup = f->index[k].u == u;   /* (a few kanji twice: the first) */
+-        if (u != 1 && !dup) { f->index[f->n].u = u; f->index[f->n++].cell = (short)c; }
++        if (u != 1 && !dup) { f->index[f->n].u = u; f->index[f->n++].cell = (short)(f->base + c); }
+     }
+     qsort(f->index, f->n, sizeof(*f->index), cmp_u);
+     for (int c = 0; c < LANG_JA_BASE; c++) {
+         unsigned u = c < 95 ? (unsigned)c + 32 : 0;
+         int cell = -1;
+         for (int k = 0; k < f->nsigns; k++) if (f->signs[k].code == c) cell = f->signs[k].cell;
+-        for (int k = 0; cell < 0 && u > 32 && k < f->n; k++)   /* the character, else its full-width form */
++        for (int k = 0; f->base == 0 && cell < 0 && u > 32 && k < f->n; k++)   /* the character, else its full-width form */
+             if (f->index[k].u == u || f->index[k].u == u + 0xFEE0) cell = f->index[k].cell;
+         f->alias[c] = (short)cell;
+     }
+@@ -233,7 +236,7 @@ int lang_cell(int l, int code)
+ {
+     if (l == LANG_AR) return code >= LANG_AR_BASE ? (code - LANG_AR_BASE < 324 ? code - LANG_AR_BASE : -1) : ar_own(code) ? code : -1;   /* (-1: the US font's) */
+     if (!lang_cjk(l)) return code;
+-    if (code >= LANG_JA_BASE) return code - LANG_JA_BASE < JA_CELLS ? code - LANG_JA_BASE : -1;
++    if (code >= LANG_JA_BASE) return code - LANG_JA_BASE < cjk_of(l)->max_cells ? code - LANG_JA_BASE : -1;
+     return code >= 0 ? cjk_init(l)->alias[code] : -1;   /* (Korean: -1 is the US font's letter) */
+ }
+ 
+@@ -245,8 +248,8 @@ static int code_of(int l, unsigned c, unsigned* plain)
+     if (c == ' ' || c == 0x3000 || (l == LANG_JA && (c == 0x3001 || c == ','))) return 0;   /* (Japanese: 、 and , as a space, as the game's text) */
+     if (lang_cjk(l)) {
+         int cell;
+-        if (c == 0x3002) c = 0xFF0E;   /* 。: the game's ． */
+-        if (c > 32 && c < 127) return lang_cell(l, (int)c - 32) >= 0 || l == LANG_KO ? (int)c - 32 : -1;   /* (Korean: the US font's) */
++        if (l != LANG_ZH && c == 0x3002) c = 0xFF0E;   /* 。: the game's ． */
++        if (c > 32 && c < 127) return lang_cell(l, (int)c - 32) >= 0 || l == LANG_KO || l == LANG_ZH ? (int)c - 32 : -1;   /* (Korean/Chinese: the US font's) */
+         if ((cell = cjk_find(l, c)) >= 0) return LANG_JA_BASE + cell;
+         if (c >= 0xFF01 && c <= 0xFF5E && lang_cell(l, (int)c - 0xFEE0 - 32) >= 0) return (int)c - 0xFEE0 - 32;
+         for (int i = 0; i < N_ACCENTS; i++) if (accents[i].u == c) *plain = (unsigned char)accents[i].plain;
+@@ -324,9 +327,12 @@ void lang_missing(int l, const char* s, char* out, int n)
+ unsigned lang_char(int l, int code)
+ {
+     if (lang_cjk(l) && code >= LANG_JA_BASE) {
+-        const char* s = cjk_of(l)->cells;
++        const Cjk* f = cjk_of(l);
++        int cell = code - LANG_JA_BASE;
++        if (cell < f->base || cell >= f->max_cells) return '?';
++        const char* s = f->cells;
+         unsigned u = '?';
+-        for (int c = 0; c <= code - LANG_JA_BASE && *s; c++) u = utf8_next(&s);
++        for (int c = 0; c <= cell - f->base && *s; c++) u = utf8_next(&s);
+         return u == 1 ? '?' : u;
+     }
+     if (l == LANG_PT) {   /* (the blanks: 61 thin, 94 after Ç; 109..112 the accents the patch sets over capitals) */
+diff --git a/pc/src/host/host.c b/pc/src/host/host.c
+index d14410c..b07c14d 100644
+--- a/pc/src/host/host.c
++++ b/pc/src/host/host.c
+@@ -442,11 +442,29 @@ int main(int argc, char** argv)
+     main_argv = argv;
+     { char* cwd = SDL_GetCurrentDirectory(); if (cwd) { SDL_strlcpy(start_dir, cwd, sizeof(start_dir)); SDL_free(cwd); } }
+ #ifdef __ANDROID__
+-    /* first-start defaults for a phone's or tablet's GPU (desktop's stay): Dynamic Resolution, which lowers Auto's
+-       internal resolution (at most 2x there, gs_gl.c auto_scale) while the GPU cannot keep up, and a 60 FPS limit, so a
+-       90/120 Hz display gets one in-between image a game frame (each a replay of the frame's draws), not three */
+-    g_config.dyn_res = 1;
+-    g_config.fps_limit = 2;
++    /* First-start defaults for Android (Snapdragon 865 / 4:3 + aligned with PC recvx.ini):
++       Original 4:3 aspect, Auto scale (max 2x) + Dynamic Resolution + 60 FPS limit + no AA/dithering
++       for steady 60 fps on Adreno 650, plus gameplay/UI preferences matching the PC release. */
++    g_config.aspect = 0;            /* Original (4:3) */
++    g_config.scale = 2;             /* Minimum 2x on Android so Chinese menu fonts stay sharp */
++    g_config.dyn_res = 0;           /* Disable dynamic drop to 1x */
++    g_config.vsync = 1;
++    g_config.fps_limit = 2;         /* 60 FPS */
++    g_config.show_fps = 1;
++    g_config.anti_aliasing = 0;
++    g_config.dithering = 0;
++    g_config.newgame_difficulty = 1; /* Easy */
++    g_config.no_ink_ribbon = 1;
++    g_config.extra_objects = 1;
++    g_config.break_free = 2;
++    g_config.update_check = 0;
++    g_enemy_opts.extra = 2;         /* Up to 2 */
++    g_enemy_opts.place = 1;
++    g_tps.on = 1;                   /* Over Shoulder camera by default on Android */
++    g_tps.fp = 0;
++    g_tps.auto_aim = 1;
++    g_tps.aim_walk = 1;
++    g_tps.aim_walk_fixed = 1;
+ #endif
+     menu_defaults_capture();   /* the settings' defaults, before the command line and recvx.ini (the new menu's Default) */
+ #ifdef __ANDROID__
+@@ -516,6 +534,11 @@ int main(int argc, char** argv)
+     android_start();
+     /* first start (docs/ANDROID.md): the player's own disc image through the system's file picker, checked; a wrong one
+        asks again, cancelling closes the app */
++    if (!g_config.iso_path[0]) {
++        SDL_strlcpy(g_config.iso_path, "asset://usa.iso", sizeof(g_config.iso_path));
++        if (!disc_ok()) g_config.iso_path[0] = 0;
++        else config_save();
++    }
+     if (!disc_ok()) {
+         int first = !g_config.iso_path[0];
+         SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_INFORMATION, "CVX Enhanced Port", first ?
+@@ -532,9 +555,20 @@ int main(int argc, char** argv)
+     }
+ #else
+     if (!iso_given && (!g_config.iso_path[0] || !cdvd_open_image(g_config.iso_path))) {
+-        pick_iso();
+-        if (!g_config.iso_path[0]) { usage(); host_fatal("Select a game disc image, or start recvx with the disc image path."); }
+-        if (!cdvd_open_image(g_config.iso_path)) host_fatal("Cannot open game disc image: %s", g_config.iso_path);
++        static const char* const auto_isos[] = { "usa.iso", "iso/usa.iso", "../../../iso/usa.iso", NULL };
++        int auto_ok = 0;
++        for (int i = 0; auto_isos[i]; i++) {
++            if (cdvd_open_image(auto_isos[i])) {
++                SDL_strlcpy(g_config.iso_path, auto_isos[i], sizeof(g_config.iso_path));
++                auto_ok = 1;
++                break;
++            }
++        }
++        if (!auto_ok) {
++            pick_iso();
++            if (!g_config.iso_path[0]) { usage(); host_fatal("Select a game disc image, or start recvx with the disc image path."); }
++            if (!cdvd_open_image(g_config.iso_path)) host_fatal("Cannot open game disc image: %s", g_config.iso_path);
++        }
+         config_save();
+     } else {
+         if (!g_config.iso_path[0]) { usage(); host_fatal("Select a game disc image first."); }
+@@ -543,6 +577,16 @@ int main(int argc, char** argv)
+ #endif
+     SDL_strlcpy(g_lang_us_iso, g_config.iso_path, sizeof(g_lang_us_iso));   /* (a language import reads the US text) */
+     lang_scan();   /* the installed languages (lang.h) */
++    {
++        extern int g_lang_ini_seen, g_subs_ini_seen, g_pics_ini_seen, g_tr_ov_ini_seen;
++        if (!g_lang_ini_seen && lang_installed(LANG_ZH)) {
++            g_lang = LANG_ZH;
++            if (!g_subs_ini_seen && lang_has_subtitles(LANG_ZH)) g_subtitles = 2 + LANG_ZH;
++            if (!g_pics_ini_seen) g_lang_pictures = 1;
++            if (!g_tr_ov_ini_seen) g_tr_overlay = 1;
++            config_save();
++        }
++    }
+     tr_init();
+ 
+     /* OpenGL ES 3.0 (Android: RECVX_GLES; elsewhere --gles / RECVX_GLES=1) or OpenGL 3.3 core: gs_gl.c gs_gl_es_wanted */
+diff --git a/pc/src/host/lang.h b/pc/src/host/lang.h
+index 05ae8fa..857c7b5 100644
+--- a/pc/src/host/lang.h
++++ b/pc/src/host/lang.h
+@@ -9,7 +9,7 @@
+ extern "C" {
+ #endif
+ 
+-enum { LANG_EN, LANG_FR, LANG_DE, LANG_ES, LANG_JA, LANG_RU, LANG_TR, LANG_PT, LANG_AR, LANG_KO, LANG_IT, LANG_COUNT };
++enum { LANG_EN, LANG_FR, LANG_DE, LANG_ES, LANG_JA, LANG_RU, LANG_TR, LANG_PT, LANG_AR, LANG_KO, LANG_IT, LANG_ZH, LANG_COUNT };
+ extern const char* const lang_codes[LANG_COUNT];   /* en fr de es ja ru tr pt-BR ar ko it (folder names, ini language) */
+ extern const char* const lang_names[LANG_COUNT];   /* in the language itself (UTF-8; Arabic in display order: lang_shape) */
+ 
+@@ -21,13 +21,13 @@ extern const char* const lang_names[LANG_COUNT];   /* in the language itself (UT
+    about 740 cells redrawn as Hangul (the fan translation's): the same codes (LANG_JA_BASE + cell, look-alikes below);
+    a US code without a look-alike there (/, +, ...) is drawn from the US font. */
+ #define LANG_JA_BASE 108
+-#define lang_cjk(l) ((l) == LANG_JA || (l) == LANG_KO)   /* the Japanese font's layout: 4 textures, cells 28 wide */
++#define lang_cjk(l) ((l) == LANG_JA || (l) == LANG_KO || (l) == LANG_ZH)   /* the Japanese font's layout: 4+ textures, cells 28 wide */
+ /* The Arabic font's cell c is code LANG_AR_BASE + c as well (the importer moves the Arabic text up the same way); the
+    codes below it are the US font's, drawn from the US font (its Latin letters: the Arabic font has none) or, for the
+    digits and signs the Arabic font has in the same cells, from the Arabic font */
+ #define LANG_AR_BASE LANG_JA_BASE
+ #define LANG_OTHER_BASE 0x8000
+-#define LANG_OTHER(l, c) (LANG_OTHER_BASE + ((l) << 11) + (c))   /* (11 languages below 0xD800, at most 15 below 0xF800: clear of the control codes from 0xFE00) */
++#define LANG_OTHER(l, c) ((l) == LANG_ZH ? (0xD800 + (c)) : (LANG_OTHER_BASE + ((l) << 11) + (c)))   /* (ZH gets 0xD800..0xF7FF: 13 bits) */
+ #define LANG_OTHER_SPACE 0x7FF
+ 
+ /* the setting (ini language, LANG_*; English when the language is not installed) and Subtitles (ini subtitles:
+diff --git a/pc/src/host/overlay.cpp b/pc/src/host/overlay.cpp
+index 1195238..e2cc26f 100644
+--- a/pc/src/host/overlay.cpp
++++ b/pc/src/host/overlay.cpp
+@@ -1318,9 +1318,13 @@ static void lang_fonts(void)
+         "/usr/share/fonts/TTF/gulim.ttf", "/usr/share/fonts/truetype/baekmuk/gulim.ttf", "/system/fonts/NotoSansCJK-Regular.ttc", NULL };
+     static const char* const ru[] = { "C:/Windows/Fonts/segoeui.ttf", "C:/Windows/Fonts/arial.ttf", "/usr/share/fonts/TTF/DejaVuSans.ttf",
+         "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", "/usr/share/fonts/dejavu/DejaVuSans.ttf", "/system/fonts/Roboto-Regular.ttf", NULL };
++    static const char* const zh[] = { "C:/Windows/Fonts/msyh.ttc", "C:/Windows/Fonts/simhei.ttf", "C:/Windows/Fonts/simsun.ttc",
++        "/usr/share/fonts/noto-cjk/NotoSansCJK-Regular.ttc", "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
++        "/usr/share/fonts/google-noto-cjk/NotoSansCJK-Regular.ttc", "/system/fonts/NotoSansCJK-Regular.ttc",
++        "/system/fonts/NotoSansSC-Regular.otf", "/system/fonts/MiSansVF.ttf", "/system/fonts/DroidSansFallback.ttf", NULL };
+     static bool done[LANG_COUNT];
+     int l = lang_installed(g_lang) ? g_lang : LANG_EN;
+-    if ((l != LANG_JA && l != LANG_KO && l != LANG_RU && l != LANG_TR && l != LANG_AR) || done[l]) return;   /* (Turkish: ğ ı İ ş, Latin Extended-A) */
++    if ((l != LANG_JA && l != LANG_KO && l != LANG_RU && l != LANG_TR && l != LANG_AR && l != LANG_ZH) || done[l]) return;   /* (Turkish: ğ ı İ ş, Latin Extended-A) */
+     done[l] = true;
+     ImGuiIO& io = ImGui::GetIO();
+     if (io.Fonts->Fonts.empty()) io.Fonts->AddFontDefault();
+@@ -1330,7 +1334,7 @@ static void lang_fonts(void)
+         c.MergeMode = true;
+         if (SDL_GetPathInfo(test, NULL) && io.Fonts->AddFontFromFileTTF(test, 13.0f, &c)) { host_log("overlay: the letters of %s from %s\n", lang_codes[l], test); return; }
+     }
+-    for (const char* const* p = l == LANG_JA ? ja : l == LANG_KO ? ko : l == LANG_AR ? ar : ru; *p; p++) {
++    for (const char* const* p = l == LANG_JA ? ja : l == LANG_KO ? ko : l == LANG_ZH ? zh : l == LANG_AR ? ar : ru; *p; p++) {
+         ImFontConfig c;
+         c.MergeMode = true;
+         if (SDL_GetPathInfo(*p, NULL) && io.Fonts->AddFontFromFileTTF(*p, 13.0f, &c)) { host_log("overlay: the letters of %s from %s\n", lang_codes[l], *p); return; }
+diff --git a/pc/src/host/parse.c b/pc/src/host/parse.c
+index e6db32a..cc8966b 100644
+--- a/pc/src/host/parse.c
++++ b/pc/src/host/parse.c
+@@ -56,9 +56,66 @@ static int32_t prs_decode(const uint8_t* s, uint32_t n, uint8_t* d, uint32_t cap
+ int32_t pc_prs_decode(const uint8_t* s, uint32_t n, uint8_t* d, uint32_t cap) { return prs_decode(s, n, d, cap, 0); }
+ int32_t pc_prs_decode_head(const uint8_t* s, uint32_t n, uint8_t* d, uint32_t cap) { return prs_decode(s, n, d, cap, 2); }
+ 
++/* NRV2E-8 decompression used by the Chinese SLPS-95026 fan translation rooms (12-byte header: u32 0, u32 uncomp, u32 comp) */
++static int32_t nrv2e_decode(const uint8_t* src, uint32_t src_len, uint8_t* dst, uint32_t dst_cap)
++{
++    uint32_t si = 0, di = 0, bc = 0, bb = 0, last_off = 1;
++#define GETBIT() (bc ? (bc--, (bb >> bc) & 1) : (si < src_len ? (bb = src[si++], bc = 7, (bb >> 7) & 1) : 0))
++    for (;;) {
++        uint32_t m_off, m_len;
++        while (GETBIT()) {
++            if (si >= src_len || di >= dst_cap) return PC_PRS_BROKEN;
++            dst[di++] = src[si++];
++        }
++        m_off = 1;
++        for (;;) {
++            m_off = m_off * 2 + GETBIT();
++            if (si >= src_len) return PC_PRS_BROKEN;
++            if (GETBIT()) break;
++            m_off = (m_off - 1) * 2 + GETBIT();
++        }
++        if (m_off == 2) {
++            m_off = last_off;
++            m_len = GETBIT();
++        } else {
++            if (si >= src_len) return PC_PRS_BROKEN;
++            m_off = (m_off - 3) * 256 + src[si++];
++            if (m_off == 0xFFFFFFFFu) break;
++            m_len = (m_off ^ 1) & 1;
++            m_off = (m_off >> 1) + 1;
++            last_off = m_off;
++        }
++        if (m_len) m_len = 1 + GETBIT();
++        else if (GETBIT()) m_len = 3 + GETBIT();
++        else {
++            m_len = 1;
++            do { m_len = m_len * 2 + GETBIT(); } while (!GETBIT());
++            m_len += 3;
++        }
++        m_len += (m_off > 0x500);
++        if (m_off > di || di + m_len + 1 > dst_cap) return PC_PRS_FULL;
++        for (uint32_t k = 0; k <= m_len; k++) dst[di + k] = dst[di - m_off + k];
++        di += m_len + 1;
++    }
++    return (int32_t)di;
++#undef GETBIT
++}
++
+ long pc_prs_expand_ex(const unsigned char* s, long n, unsigned char** out, long* cap, int lax)
+ {
+     if (n < 0 || n > INT32_MAX || *cap <= 0) return -1;
++    if (n >= 12 && pc_rd32(s) == 0 && pc_rd32(s + 4) > 0 && pc_rd32(s + 4) <= PC_PRS_MAX &&
++        pc_rd32(s + 8) > 0 && pc_rd32(s + 8) <= (uint32_t)n - 12) {
++        uint32_t uncomp = pc_rd32(s + 4);
++        if ((uint32_t)*cap < uncomp) {
++            unsigned char* p = realloc(*out, uncomp);
++            if (!p) return -1;
++            *out = p;
++            *cap = (long)uncomp;
++        }
++        int32_t r = nrv2e_decode(s + 12, (uint32_t)n - 12, *out, (uint32_t)*cap);
++        return r < 0 ? -1 : r;
++    }
+     for (;;) {
+         int32_t r = prs_decode(s, (uint32_t)n, *out, (uint32_t)*cap, lax);
+         unsigned char* p;
+diff --git a/pc/src/host/settings.c b/pc/src/host/settings.c
+index 48db16d..66565f0 100644
+--- a/pc/src/host/settings.c
++++ b/pc/src/host/settings.c
+@@ -389,6 +389,7 @@ static const char* const button_icon_names[] = { "Automatic", "Xbox", "PlayStati
+ static const char* const sources[] = { "Auto", "Keyboard and Mouse", "Gamepad Only" };
+ static const char* const touch_modes[] = { "Off", "Auto", "On" };
+ static const char* const touch_sticks[] = { "Floating", "Fixed" };
++static const char* const gyro_modes[] = { "Off", "While Aiming", "Always" };
+ static const char* const extras[ENEMY_EXTRA_MAX + 1] = { "Off", "Up to 1", "Up to 2", "Up to 3", "Up to 4", "Up to 5", "Up to 6", "Up to 7", "Up to 8" };
+ static const char* const varieties[] = { "Mild", "Wild", "Custom" };
+ static const char* const types_names[ENEMY_TYPES_MAX + 1] = { "No Limit", "1", "2", "3", "4", "5", "6", "7", "8" };
+@@ -531,6 +532,10 @@ const Setting g_settings[] = {
+       .help = "How fast dragging on the right side turns the third-person and first-person camera." },
+     { SP_CONTROLS, "Touch Vibration", V(g_touch.vibrate), 0, 1, 1, .shown = touch_available,
+       .help = "A short vibration when you press an on-screen button." },
++    { SP_CONTROLS, "Gyro Aiming", V(g_touch.gyro), 0, 2, 1, gyro_modes, .shown = touch_available,
++      .help = "Use the phone's gyroscope to aim in third-person and first-person views." },
++    { SP_CONTROLS, "Gyro Sensitivity", V(g_touch.gyro_sens), 10, 300, 10, .fmt = "%d%%", .shown = touch_available,
++      .help = "How fast tilting the phone turns the view when Gyro Aiming is on." },
+     { SP_CONTROLS, "Edit Touch Layout", NULL, .flags = SET_ACTION | SET_NOW, .apply = touch_edit_begin, .shown = touch_available,
+       .help = "Move, resize or hide each on-screen control: drag it, pinch it or use - and +. DONE keeps the layout." },
+     { SP_CONTROLS, "Input Devices", V(g_input_source), 0, 2, 1, sources, .apply = bind_apply_source,
+diff --git a/pc/src/host/touch.h b/pc/src/host/touch.h
+index 715ed1b..3ec0b8e 100644
+--- a/pc/src/host/touch.h
++++ b/pc/src/host/touch.h
+@@ -16,13 +16,15 @@ typedef struct TouchConfig {
+     int stick;     /* 0 Floating (centred where the thumb lands), 1 Fixed */
+     int look;      /* third-person look area, percent */
+     int vibrate;   /* a short vibration on a button press */
++    int gyro;      /* gyroscope aiming: 0 Off, 1 While Aiming, 2 Always */
++    int gyro_sens; /* gyroscope sensitivity, percent 10..300 */
+ } TouchConfig;
+ extern TouchConfig g_touch;
+ 
+ /* controls, game 2D space (640x480, hor+ margins outside 0..640); the layout editor moves, resizes and hides the first
+    TC_EDIT_N (the F list follows the F key) */
+ enum { TC_STICK, TC_CROSS, TC_CIRCLE, TC_SQUARE, TC_TRIANGLE, TC_L1, TC_R1, TC_L2, TC_R2, TC_R3, TC_START, TC_SELECT,
+-       TC_FKEY, TC_CLOSE, TC_EDIT_N, TC_F1 = TC_EDIT_N, TC_F2, TC_F3, TC_FEDIT, TC_LOOK, TC_N };
++       TC_FKEY, TC_CLOSE, TC_EDIT_N, TC_F1 = TC_EDIT_N, TC_F2, TC_F3, TC_FEDIT, TC_ORIENT, TC_LOOK, TC_N };
+ typedef struct TouchCtl { float x, y, w, h; } TouchCtl;   /* centre; a circle when h == 0 (w: its radius), else a w x h pill */
+ /* the game's state as the pad sees it (touch_glue.c, each frame hand-off) */
+ enum { TM_HIDDEN, TM_MENU, TM_PLAY, TM_LOOK, TM_CUT, TM_GMENU };   /* TM_MENU: a screen with mouse support; TM_LOOK: play with
+@@ -39,6 +41,7 @@ int  touch_event(const void* sdl_event);        /* main thread, each event first
+ int  touch_mouse(float* x, float* y, int* held);   /* menu_mouse.c: -1 a finger on the pad has the mouse; 1 the last touch's
+                                                       pointer (window points, held), 0 the mouse's own */
+ int  touch_take_look(float* dx, float* dy);     /* game thread (tps_input.c): the look area's drag since the last call, as mouse pixels */
++int  touch_take_gyro(float* dx, float* dy);     /* game thread (tps_input.c): gyroscope aiming delta since the last call */
+ int  touch_looking(void);                       /* a finger is on the look area */
+ unsigned touch_pad_id(int* wanted);             /* the virtual gamepad's SDL id (0: none); wanted: it is the gamepad to read (shown
+                                                    and no real gamepad played since the last touch: bind_pick_pad, pad.c), else it is
+diff --git a/pc/src/host/zh_cells.inc b/pc/src/host/zh_cells.inc
+new file mode 100644
+index 0000000..7f318f2
+--- /dev/null
++++ b/pc/src/host/zh_cells.inc
+@@ -0,0 +1,21 @@
++/* Auto-generated from ui_charset.txt (includes item & room names) */
++static const char zh_cells[] =
++    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz▶▼0123456789"
++    "－？！．・ー：；，。、“”‘’（）【】《》「」＋×÷＝％…～—·Çオトフ一丁三上下不与专且丢两丧个中串为主丽举么义之乐也乱了予事"
++    "二于互五亚些交产享亮人仅仇仍从他代以仪们仰件价任份优会伞传伤伯伴伸似伽但位低住体何余作你使例供依侦侧便俄保信修倍候值倾偏做停像僵"
++    "允先光克免入全公共关兵其具典兼内册再冒写军冲决况净准减几出击刀分切列则刚创初删利别到制刷前剖剧剩副力功加务动助努劳势勉勾勿包化匙"
++    "匹区十升单南占卡危即卷卸厅历压原参叉及双反发取受变叠口另只可台史右号司各合吉同名后向吗君否含启告呐员周命和品响哔哩哪售商喊嘴器四"
++    "回因困围固图圆圈土在地场址均坏块坦垂型埃域基填墙增墨壁声处备复外多大夫央失头夹奇奔女好如妇妮始姿威子字存它宅安完定实客室宫害家容"
++    "宽密察寡对导封射将小少尔尚尝就尸尼尽局层居屋屏属岛崩工左巨差己已巴布带帧帮常幕干平年并幻广序应底度延建开异弊式弗弧弩弯弹强归当录"
++    "形彩影彼往径待很得循微德心必忆志忘忙快态性怪总恢息您情想意感慢戈戏成或战截房所手才打托执扫扮扳找把抓抖抗护报抵担拇拉拒拔拖拟拥择"
++    "括拾拿持指按挣振捏损换据捷掉排探接控推提搜搭携摄摇摸撕撤播操支收改攻放故效敌敏数整文斗斜断斯新方旁旋无日旦旧早时昂明易星是显普景"
++    "晰暂暗暴曲更曼替最有服朝期未本术机杀杂权杆材束条来松板极构析果枪柄某染查标栏校样根格桃框桌档梦梯检植楼概榴模横次欧止正此步武死残"
++    "段殿母每比毫民气水求汇汉池没油法注洗洛洲活流测浏浓浮消淡混添清渐渡温渲游溃源滑滚满漂演漫火灰灵炮炸点热然照爆片版牌牙物特犬状狂狙"
++    "独狱猎猛率玩环现班理瑟生用由电男画畅界留疯登白百的皆盆监盖盘目直相看眼睛瞄瞬知短码研硬确碰磁示礼神禁福离种秒称移程稍究空穿突窗立"
++    "竖站章端符第等筒签简算管箭箱篇类粘精系索繁红约级纳纹线练组细终经绑结给络绝统继绪续维缉缓编缘缩缺网罗置美翻者而耗耳职联肩肯背能脚"
++    "脱脸腰腾腿膀臂自至致舔色艺艾节花若英范草药莉莎莱获菜萄落葡蒂蓝藏虚蝙蝠螺行补表被裂装西要覆见观规视览角解触言警计认让训议记许论设"
++    "访证词译试话询该详语误说请读谁调谜貌贝败质贴费资走起超越足跑距跟路跳身车转轮轻载较辅辑输辨边达过运近返还这进远连迟迷迹追退送适选"
++    "透通速造道遵避部都配采释里重野量金钟钥钮铺销锁锋错键锯镜长门闭问闲间阅防阴阵阶阿陀附际降限除随隐难雪雷雾需震霰静非靠面韩音页顶项"
++    "顺须顾预频题额风飞食饭馈马驻验高麦黑默鼠齿Σα书井休储八剂剑剪匕喷囚坠塑宝宿山库座弓徽急戒戟挂挎插救施晶殊毒海灭焰犯王玻球琴璃盒"
++    "石矿硫科纸绿罐翅老舍舱菌蚁蜓蜻血轴遥酸钢铝银锈镇阀陆陶雕零馆首驶驾骷髅鲁鹰黄"
++;
+diff --git a/pc/src/import/import.c b/pc/src/import/import.c
+index c91b5f1..80e7cb2 100644
+--- a/pc/src/import/import.c
++++ b/pc/src/import/import.c
+@@ -55,6 +55,9 @@ const ImportSource import_sources[IMPORT_SOURCES] = {
+       "Claire, Leon, Chris, Krauser, Steve, Sherry, Alfred, Alexia, Annette, Ada, Manuela and others in their costumes, and the game's monsters. Import them from your own disc image of the US Wii release (SBDE08) in Dolphin's RVZ format.",
+       "Needs a clean US disc image of Resident Evil: The Darkside Chronicles in Dolphin's RVZ format: %s.", IMPORT_PLAYERS | IMPORT_NPCS | IMPORT_VOICES, "rvz",
+       { "Darkside Chronicles Characters", "Darkside Chronicles Cutscenes", "Darkside Chronicles Monsters and Others", "Darkside Chronicles Enemies" } },
++    { "slps95026zh", "Biohazard Code: Veronica (Chinese fan translation)", "SLPS-95026", IMPORT_CAT_LANGUAGES,
++      "Simplified Chinese fan translation. Import it from your own PS2 Chinese disc image (SLPS-95026).",
++      "Needs the Chinese fan translation PS2 disc image: %s." },
+ };
+ 
+ const char* import_filter_name(int src)
+@@ -127,7 +130,7 @@ const ImportVersion import_versions[IMPORT_SOURCES] = {
+     [IMPORT_OUTBREAK2] = { 1, MARK }, [IMPORT_SLES50306] = { 1, MARK }, [IMPORT_SLUS20184RU] = { 1, MARK }, [IMPORT_SLPM65022] = { 1, MARK },
+     [IMPORT_SLES50306TR] = { 1, MARK }, [IMPORT_SLUS20184PT] = { 1, MARK }, [IMPORT_SLES50306AR] = { 1, MARK }, [IMPORT_SLPM65022KO] = { 1, MARK },
+     [IMPORT_SLES50306IT] = { 1, MARK }, [IMPORT_UMBRELLA] = { 1, "hair, voice lines and monster sounds" }, [IMPORT_DREAMCAST] = { 1, MARK },
+-    [IMPORT_DARKSIDE] = { 1, "hair and monster sounds" },
++    [IMPORT_DARKSIDE] = { 1, "hair and monster sounds" }, [IMPORT_SLPS95026ZH] = { 1, MARK },
+ };
+ #undef MARK
+ 
+diff --git a/pc/src/import/import.h b/pc/src/import/import.h
+index dea83aa..2869a8b 100644
+--- a/pc/src/import/import.h
++++ b/pc/src/import/import.h
+@@ -17,7 +17,7 @@ extern "C" {
+ #endif
+ 
+ enum { IMPORT_OUTBREAK2, IMPORT_SLES50306, IMPORT_SLUS20184RU, IMPORT_SLPM65022, IMPORT_SLES50306TR, IMPORT_SLUS20184PT, IMPORT_SLES50306AR,
+-       IMPORT_SLPM65022KO, IMPORT_SLES50306IT, IMPORT_UMBRELLA, IMPORT_DREAMCAST, IMPORT_DARKSIDE, IMPORT_SOURCES };   /* (new ones at the end: g_import_hidden's bits) */
++       IMPORT_SLPM65022KO, IMPORT_SLES50306IT, IMPORT_UMBRELLA, IMPORT_DREAMCAST, IMPORT_DARKSIDE, IMPORT_SLPS95026ZH, IMPORT_SOURCES };   /* (new ones at the end: g_import_hidden's bits) */
+ enum { IMPORT_CAT_CHARACTERS, IMPORT_CAT_LANGUAGES };   /* what a source gives (the IMPORT screen's categories) */
+ 
+ /* the groups of models (F9 lists them by group), and what to extract: bits 1 << group (F9 checkboxes,
+diff --git a/pc/src/import/lang.c b/pc/src/import/lang.c
+index a5a6cb7..521efbf 100644
+--- a/pc/src/import/lang.c
++++ b/pc/src/import/lang.c
+@@ -39,13 +39,13 @@ extern unsigned int wallpaper[24];               /* decomp fileview.c: the files
+ extern void* comevt_message_tab[8];              /* decomp sp_evt.c: the computer events' texts */
+ char g_lang_us_iso[1024];                        /* the US image (lang_extract reads its SYSMES.ALD; host.c sets it) */
+ 
+-const char* const lang_codes[LANG_COUNT] = { "en", "fr", "de", "es", "ja", "ru", "tr", "pt-BR", "ar", "ko", "it" };
++const char* const lang_codes[LANG_COUNT] = { "en", "fr", "de", "es", "ja", "ru", "tr", "pt-BR", "ar", "ko", "it", "zh-CN" };
+ const char* const lang_names[LANG_COUNT] = { "English", "Fran\xC3\xA7" "ais", "Deutsch", "Espa\xC3\xB1ol",
+                                              "\xE6\x97\xA5\xE6\x9C\xAC\xE8\xAA\x9E", "\xD0\xA0\xD1\x83\xD1\x81\xD1\x81\xD0\xBA\xD0\xB8\xD0\xB9",
+                                              "T\xC3\xBCrk\xC3\xA7" "e", "Portugu\xC3\xAAs (Brasil)",
+                                              /* (العربية in display order, as lang_shape gives it: ctest lang) */
+                                              "\xEF\xBA\x94\xEF\xBB\xB4\xEF\xBA\x91\xEF\xBA\xAE\xEF\xBB\x8C\xEF\xBB\x9F\xEF\xBA\x8D",
+-                                             "\xED\x95\x9C\xEA\xB5\xAD\xEC\x96\xB4", "Italiano" };
++                                             "\xED\x95\x9C\xEA\xB5\xAD\xEC\x96\xB4", "Italiano", "\xE7\xAE\x80\xE4\xBD\x93\xE4\xB8\xAD\xE6\x96\x87" };
+ 
+ /* a disc's languages: its folder, the digit of its file names, its index in the executable's tables */
+ typedef struct LangDisc { int lang; const char* dir; int digit; int exe; } LangDisc;
+@@ -81,6 +81,9 @@ static const LangSource lang_discs[] = {
+     /* the Italian patch replaces the French (its folder, its tables in the executable) */
+     { IMPORT_SLES50306IT, LS_EU, "SLES_503.06", "Use the European disc with the Italian fan translation by KimeraVX (%s).",
+       "This is the European disc without the Italian translation.", "ENG", 1, 1, { { LANG_IT, "FRA", 2, 1 } } },
++    /* the Chinese fan translation (SLPS-95026, Japanese layout) */
++    { IMPORT_SLPS95026ZH, LS_JA, "SLPS_950.26", "Use the Chinese fan translation disc (%s).",
++      NULL, NULL, 0, 1, { { LANG_ZH, "", 0, 0 } } },
+ };
+ #define LD_TR 3   /* (lang_discs[]: the Turkish, Arabic, Korean and Italian entries) */
+ #define LD_AR 5
+@@ -474,8 +477,10 @@ static unsigned char* exe_saveload(const unsigned char* x, uint32_t n, uint32_t*
+         for (k = 0; k < SL_N; k++) {
+             uint32_t e;
+             o = k == SL_N - 1 && moved ? last & 0xFFFF : pc_rd32(x + i + 4 + 4 * k) - (!k && moved ? 2 : 0);
+-            if (o < end || (o & 1) || !pc_range_ok((uint64_t)i + o, 2, n)) break;
+-            for (e = o; i + e + 1 < n && pc_rd16(x + i + e) != 0xFFFF && e - o < 0x4000; e += 2) {}
++            if (o < (moved ? end : 4 + SL_N * 4) || (o & 1) || !pc_range_ok((uint64_t)i + o, 2, n)) break;
++            for (e = o; i + e + 1 < n && pc_rd16(x + i + e) != 0xFFFF && e - o < 0x4000; e += 2) {
++                if ((pc_rd16(x + i + e) == 0xFF02 || pc_rd16(x + i + e) == 0xFF03) && i + e + 3 < n) e += 2;
++            }
+             if (e - o >= 0x4000 || i + e + 1 >= n || at + (e + 2 - o) > SL_MAX) break;
+             memcpy(out + 4 + 4 * k, &at, 4);
+             memcpy(out + at, x + i + o, e + 2 - o);
+@@ -902,6 +907,79 @@ static int movies(FILE* uf, FILE* f, const char* dir, int64_t* bytes)
+     return ok ? 0 : -1;
+ }
+ 
++/* SLPS-95026 Chinese fan translation: pages 1..3 of SYSTEM.AFS/1 pack 21x21 (24x24px) glyphs (cells 324..1646).
++   Retile cells 324..1295 into pages 1..3 as standard 18x18 (28x28px), and spill cells 1296..1619 into ZH_GAME.BIN. */
++static void zh_retile_font(const char* dir)
++{
++    char p[1300];
++    snprintf(p, sizeof(p), "%s/SYSTEM.AFS/1", dir);
++    FILE* f = pc_fopen(p, "rb");
++    if (!f) return;
++    fseek(f, 0, SEEK_END);
++    long sz = ftell(f);
++    fseek(f, 0, SEEK_SET);
++    unsigned char* buf = sz > 0 && sz <= (16 << 20) ? malloc((size_t)sz) : NULL;
++    if (!buf || fread(buf, 1, (size_t)sz, f) != (size_t)sz) { free(buf); fclose(f); return; }
++    fclose(f);
++
++    uint32_t tim_off[4] = { 0 };
++    int found = 0;
++    for (uint32_t o = 0; found < 4 && o + 32 + 131456 <= (uint32_t)sz; ) {
++        if (!memcmp(buf + o, "TIM2", 4) && !memcmp(buf + o + 32, "TIM2\x04", 5) && pc_rd32(buf + o + 4) == 131456) {
++            tim_off[found++] = o;
++            o += 32 + 131456;
++        } else {
++            o += 4;
++        }
++    }
++    if (found < 4) { free(buf); return; }
++
++    unsigned char* cells = calloc(1323, 24 * 12);
++    unsigned char* game_bin = calloc(1, 32 + 131456 + 32);
++    if (!cells || !game_bin) { free(cells); free(game_bin); free(buf); return; }
++
++    for (int pg_i = 1; pg_i < 4; pg_i++) {
++        unsigned char* img = buf + tim_off[pg_i] + 32 + 256;
++        for (int loc = 0; loc < 441; loc++) {
++            int r = loc / 21, c = loc % 21;
++            unsigned char* dst = cells + ((pg_i - 1) * 441 + loc) * (24 * 12);
++            for (int y = 0; y < 24; y++)
++                memcpy(dst + y * 12, img + (r * 24 + y) * 256 + c * 12, 12);
++        }
++        memset(img, 0, 131072);
++    }
++
++    for (int i = 0; i < 972; i++) {
++        int dp = 1 + i / 324, dloc = i % 324, dr = dloc / 18, dc = dloc % 18;
++        unsigned char* img = buf + tim_off[dp] + 32 + 256;
++        const unsigned char* src = cells + i * (24 * 12);
++        for (int y = 0; y < 24; y++)
++            memcpy(img + (dr * 28 + 2 + y) * 256 + dc * 14 + 1, src + y * 12, 12);
++    }
++    put(dir, "SYSTEM.AFS/1", buf, (uint32_t)sz);
++
++    /* ZH_GAME.BIN: header + CLUT from page 1, cells 972..1295 (1296..1619) */
++    memcpy(game_bin, buf + tim_off[1], 32 + 256);
++    memcpy(game_bin + 32 + 256 + 131072, buf + tim_off[1] + 32 + 256 + 131072, 128);
++    for (int i = 972; i < 972 + 324; i++) {
++        int dloc = i - 972, dr = dloc / 18, dc = dloc % 18;
++        unsigned char* img = game_bin + 32 + 256;
++        const unsigned char* src = cells + i * (24 * 12);
++        for (int y = 0; y < 24; y++)
++            memcpy(img + (dr * 28 + 2 + y) * 256 + dc * 14 + 1, src + y * 12, 12);
++    }
++    memset(game_bin + 32 + 131456, 0xFF, 4);
++    put(dir, "ZH_GAME.BIN", game_bin, 32 + 131456 + 32);
++    {
++        extern const unsigned char zh_font_bin_data[];
++        extern const unsigned int zh_font_bin_size;
++        put(dir, "ZH_FONT.BIN", zh_font_bin_data, zh_font_bin_size);
++    }
++    host_log("lang: retiled Chinese 21x21 font -> 18x18 + ZH_GAME.BIN + ZH_FONT.BIN\n");
++
++    free(cells); free(game_bin); free(buf);
++}
++
+ /* a disc laid out as the US one, with one language at its root (the Russian, Brazilian Portuguese translations, the Japanese release):
+    its files compared with the US disc's (uf) */
+ static int one_disc(FILE* f, FILE* uf, const LangSource* s, const char* outdir, const char* iso,
+@@ -921,7 +999,10 @@ static int one_disc(FILE* f, FILE* uf, const LangSource* s, const char* outdir,
+     snprintf(pg->phase, sizeof(pg->phase), tr("%s: messages"), lname);
+     memcpy(fl, fstbl, sizeof(fl));
+     memcpy(hl, fsheader, sizeof(hl));
+-    if (ja && !exe_files_before_wallpaper(exe, nexe, fl, hl)) { host_log("lang: %s: the file tables are not in %s\n", lname, s->exe); return 0; }
++    if (ja && !exe_files_before_wallpaper(exe, nexe, fl, hl)) {
++        if (ld->lang != LANG_ZH) { host_log("lang: %s: the file tables are not in %s\n", lname, s->exe); return 0; }
++        host_log("lang: %s: using fallback file tables\n", lname);
++    }
+     if (!ja) {   /* the patched font's widths (bhGetFontSize) */
+         if (!exe_font(exe, nexe, &count, &table) || count < 108 || count > 256) { host_log("lang: %s: the font's widths are not in %s\n", lname, s->exe); return 0; }
+         memcpy(w, table, count);
+@@ -951,6 +1032,8 @@ static int one_disc(FILE* f, FILE* uf, const LangSource* s, const char* outdir,
+         }
+     }
+     if (!ok) { host_log("lang: %s: the pictures could not be read or written\n", lname); return 0; }
++    if (ld->lang == LANG_ZH) zh_retile_font(dir);
++
+     if (ja) {   /* the look-alikes' widths, from the font */
+         int64_t off;
+         uint32_t size;
+@@ -1079,7 +1162,7 @@ int lang_extract(int src, const char* iso, const char* outdir)
+         snprintf(pg->phase, sizeof(pg->phase), "%s", tr("This disc has the Italian translation: import it with its own entry."));
+         free(exe); fclose(f);
+         return -1;
+-    } else if (exe && s->kind == LS_JA && fan_patched(f, &lang_discs[LD_KO], exe, nexe) == 1) {   /* (its Japanese is Korean) */
++    } else if (exe && s->kind == LS_JA && s->src != IMPORT_SLPS95026ZH && fan_patched(f, &lang_discs[LD_KO], exe, nexe) == 1) {   /* (its Japanese is Korean) */
+         snprintf(pg->phase, sizeof(pg->phase), "%s", tr("This disc has the Korean translation: import it with its own entry."));
+         free(exe); fclose(f);
+         return -1;
+diff --git a/pc/src/input/touch.c b/pc/src/input/touch.c
+index 221e7bb..ef8f38f 100644
+--- a/pc/src/input/touch.c
++++ b/pc/src/input/touch.c
+@@ -30,7 +30,9 @@
+ #include <stdlib.h>
+ #include <string.h>
+ 
+-TouchConfig g_touch = { .mode = 1, .size = 100, .opacity = 60, .stick = 0, .look = 100, .vibrate = 1 };
++TouchConfig g_touch = { .mode = 1, .size = 100, .opacity = 60, .stick = 0, .look = 100, .vibrate = 1, .gyro = 1, .gyro_sens = 100 };
++void android_toggle_orientation(void) __attribute__((weak));
++int  android_is_portrait(void) __attribute__((weak));
+ 
+ extern SDL_Window* g_window;
+ void gs_window_to_screen(float px, float py, float* x, float* y);
+@@ -54,6 +56,10 @@ static uint64_t edit_at;              /* the editor opens at this presented fram
+ static unsigned tap_bits;             /* a tap's: confirm, in a cutscene or movie also skip; CLOSE's: cancel */
+ static SDL_AtomicU32 bits_until;      /* a tap's DS2 bits are held until then (SDL_GetTicks, low 32 bits) */
+ static int look_x, look_y;            /* the look area's drag, 1/64 mouse pixel (atomic) */
++static int gyro_x, gyro_y;            /* gyroscope aiming delta, 1/64 mouse pixel (atomic) */
++static SDL_Sensor* gyro_dev;
++static SDL_SensorID gyro_id;
++static Uint64 gyro_ts;
+ 
+ typedef struct { SDL_FingerID id; int ctl; float x, y, x0, y0, wx, wy; } Finger;   /* ctl: TC_*, -1 none (a click), -2 a tap,
+     -3 on the stick in a menu, not yet moved (x0, y0: where it landed; wx, wy: there in window coordinates) */
+@@ -134,8 +140,19 @@ void touch_init(void)
+         SDL_free(ids);
+         if (haptic && !SDL_InitHapticRumble(haptic)) { SDL_CloseHaptic(haptic); haptic = NULL; }
+     }
++    if (SDL_InitSubSystem(SDL_INIT_SENSOR)) {
++        int n = 0;
++        SDL_SensorID* sids = SDL_GetSensors(&n);
++        for (int i = 0; sids && i < n && !gyro_dev; i++) {
++            if (SDL_GetSensorTypeForID(sids[i]) == SDL_SENSOR_GYRO) {
++                gyro_dev = SDL_OpenSensor(sids[i]);
++                if (gyro_dev) gyro_id = sids[i];
++            }
++        }
++        SDL_free(sids);
++    }
+ #endif
+-    host_log("touch: on-screen pad %s, vibrator %s\n", vjoy ? "ready" : SDL_GetError(), haptic ? "found" : "none");
++    host_log("touch: on-screen pad %s, vibrator %s, gyro %s\n", vjoy ? "ready" : SDL_GetError(), haptic ? "found" : "none", gyro_dev ? "found" : "none");
+ }
+ 
+ /* ---------------------------------------------------------------- layout and state */
+@@ -173,7 +190,7 @@ void touch_layout(TouchCtl* c, float l, float r)
+         float x = c[TC_FKEY].x, d = c[TC_FKEY].y > 240 ? -1.0f : 1.0f;
+         if (x > r - 112 * s) x = r - 112 * s;
+         if (x < l + 112 * s) x = l + 112 * s;
+-        for (int i = 0; i < 4; i++) PILL(TC_F1 + i, x, c[TC_FKEY].y + d * (46 + 40 * i) * s, 220 * s, 34 * s);
++        for (int i = 0; i < 5; i++) PILL(TC_F1 + i, x, c[TC_FKEY].y + d * (46 + 40 * i) * s, 220 * s, 34 * s);
+     }
+     /* the look area: the half without the stick */
+     c[TC_LOOK] = c[TC_STICK].x < (l + r) / 2 ? (TouchCtl){ (l + 3 * r) / 4, 240, (r - l) / 2, 480 } : (TouchCtl){ (3 * l + r) / 4, 240, (r - l) / 2, 480 };
+@@ -192,9 +209,9 @@ static int live_as(int i, int m, int full)
+     if (editing || !touch_available() || !g_touch.mode) return 0;
+     if (i < TC_EDIT_N && pos[i].set && pos[i].hide) return 0;
+     if (!full) return g && pad_game_input_enabled() && (i == TC_CROSS || i == TC_CIRCLE || i == TC_CLOSE);
+-    if (!pad_game_input_enabled()) return i == TC_FKEY || (fmenu && i >= TC_F1 && i <= TC_FEDIT);
++    if (!pad_game_input_enabled()) return i == TC_FKEY || (fmenu && i >= TC_F1 && i <= TC_ORIENT);
+     if (m != TM_MENU && m != TM_PLAY && m != TM_LOOK && !g) return 0;
+-    if (i >= TC_F1 && i <= TC_FEDIT) return fmenu;
++    if (i >= TC_F1 && i <= TC_ORIENT) return fmenu;
+     if (i == TC_CLOSE) return g;
+     if (g && menu_mouse_on()) return i == TC_STICK || i == TC_CROSS || i == TC_CIRCLE || i == TC_FKEY;
+     return i != TC_LOOK || m == TM_LOOK;
+@@ -329,6 +346,10 @@ static void finger_down(SDL_FingerID id, float x, float y)
+         if ((m == TM_PLAY || m == TM_LOOK) && pause_start) hold_until[TC_START] = SDL_GetTicks() + 120;
+         else if (m == TM_PLAY || m == TM_LOOK) press_bits(0x1);   /* (Select, as the back button) */
+     }
++    if (c == TC_ORIENT) {
++        fmenu = 0;
++        if (android_toggle_orientation) android_toggle_orientation();
++    }
+     if (c == TC_CLOSE) {   /* the game's menus: a right click (the item grid closes, another step goes back); without the mouse cancel */
+         if (menu_mouse_on()) __atomic_add_fetch(&g_menu_mouse.right, 1, __ATOMIC_RELAXED);
+         else press_bits(cancel_bits);
+@@ -618,6 +639,22 @@ int touch_event(const void* ev)
+             finger_up(e->tfinger.fingerID + 1);
+         }
+         break;
++    case SDL_EVENT_SENSOR_UPDATE:
++        if (gyro_dev && e->sensor.which == gyro_id && g_touch.gyro) {
++            Uint64 ts = e->sensor.sensor_timestamp;
++            float dt = gyro_ts && ts > gyro_ts ? (float)(ts - gyro_ts) * 1e-9f : 0.01f;
++            gyro_ts = ts;
++            if (dt > 0.05f) dt = 0.05f;
++            int port = android_is_portrait && android_is_portrait();
++            float raw_yaw = port ? e->sensor.data[1] : e->sensor.data[0];
++            float raw_pit = port ? e->sensor.data[0] : e->sensor.data[1];
++            if (fabsf(raw_yaw) < 0.02f) raw_yaw = 0.0f;
++            if (fabsf(raw_pit) < 0.02f) raw_pit = 0.0f;
++            float gain = (g_touch.gyro_sens / 100.0f) * 800.0f * dt * 64.0f;
++            __atomic_add_fetch(&gyro_x, (int)(-raw_yaw * gain), __ATOMIC_RELAXED);
++            __atomic_add_fetch(&gyro_y, (int)(-raw_pit * gain), __ATOMIC_RELAXED);
++        }
++        break;
+     case SDL_EVENT_MOUSE_MOTION:
+     case SDL_EVENT_MOUSE_BUTTON_DOWN:
+     case SDL_EVENT_MOUSE_BUTTON_UP: {
+@@ -682,6 +719,21 @@ int touch_take_look(float* dx, float* dy)
+     return *dx != 0 || *dy != 0;
+ }
+ 
++int touch_take_gyro(float* dx, float* dy)
++{
++    float gx, gy;
++    if (avail <= 0 || !gyro_dev || !g_touch.gyro) {
++        __atomic_store_n(&gyro_x, 0, __ATOMIC_RELAXED);
++        __atomic_store_n(&gyro_y, 0, __ATOMIC_RELAXED);
++        return 0;
++    }
++    gx = __atomic_exchange_n(&gyro_x, 0, __ATOMIC_RELAXED) / 64.0f;
++    gy = __atomic_exchange_n(&gyro_y, 0, __ATOMIC_RELAXED) / 64.0f;
++    if (g_touch.gyro == 1 && !(held[TC_R1] > 0 || held[TC_L2] > 0)) return 0;
++    *dx = gx; *dy = gy;
++    return *dx != 0 || *dy != 0;
++}
++
+ int touch_looking(void) { return avail > 0 && held[TC_LOOK] > 0; }
+ 
+ unsigned touch_pad_id(int* wanted)
+diff --git a/pc/src/input/tps_input.c b/pc/src/input/tps_input.c
+index 72913e6..6052f72 100644
+--- a/pc/src/input/tps_input.c
++++ b/pc/src/input/tps_input.c
+@@ -110,6 +110,7 @@ void tps_take_mouse(float* dx, float* dy)
+     *dx = __atomic_exchange_n(&mouse_x, 0, __ATOMIC_RELAXED) / 64.0f;
+     *dy = __atomic_exchange_n(&mouse_y, 0, __ATOMIC_RELAXED) / 64.0f;
+     { float tx, ty; if (touch_take_look(&tx, &ty)) { *dx += tx; *dy += ty; } }   /* the on-screen pad's look area (touch.c) */
++    { float gx, gy; if (touch_take_gyro(&gx, &gy)) { *dx += gx; *dy += gy; } }   /* Android gyroscope aiming (touch.c) */
+     if (!pad_game_input_enabled()) *dx = *dy = 0;
+     scripted_mouse(dx, dy);
+     {   /* RECVX_MOUSE_TRACE=1: the look motion each game frame takes */
+diff --git a/pc/tests/test_lang.c b/pc/tests/test_lang.c
+index 4aa0a0b..4e936a8 100644
+--- a/pc/tests/test_lang.c
++++ b/pc/tests/test_lang.c
+@@ -18,7 +18,7 @@ static const TrRow rows[] = {
+ #include "../src/host/tr_table.inc"
+ };
+ 
+-static const char* const codes[LANG_COUNT] = { "en", "fr", "de", "es", "ja", "ru", "tr", "pt-BR", "ar", "ko", "it" };
++static const char* const codes[LANG_COUNT] = { "en", "fr", "de", "es", "ja", "ru", "tr", "pt-BR", "ar", "ko", "it", "zh-CN" };
+ int g_lang;                                        /* (lang_glue.c) */
+ int lang_installed(int l) { return l >= 0 && l < LANG_COUNT; }
+ 
+diff --git a/pc/tests/test_menu_tr.py b/pc/tests/test_menu_tr.py
+index b6e7552..1051eef 100644
+--- a/pc/tests/test_menu_tr.py
++++ b/pc/tests/test_menu_tr.py
+@@ -14,7 +14,7 @@ import re
+ import sys
+ 
+ LIT = r'"((?:[^"\\\n]|\\.)*)"'
+-LANGS = ['fr', 'de', 'es', 'ja', 'ru', 'tr', 'pt-BR', 'ar', 'ko', 'it']
++LANGS = ['fr', 'de', 'es', 'ja', 'ru', 'tr', 'pt-BR', 'ar', 'ko', 'it', 'zh-CN']
+ # not words: names, keys, codes the screens draw as they are
+ KEEP = {'EU', 'US', 'Claire', 'Chris', 'Steve', 'Wesker', 'BioRand', 'BIORAND', 'FXAA', 'SMAA', 'Esc', 'Del', 'Enter', 'Return', 'Backspace', 'Ctrl F',
+         'Ctrl+V', 'Ctrl\\tV', 'button hint', 'XXXX-XXXX', 'OK', 'Resident Evil Code: Veronica X', 'COPY JOIN ADDRESS: both',
+@@ -157,7 +157,7 @@ def main():
+     if not missing({'A text no table has'}, rows):
+         print('menu_tr self-test: a missing text passed')
+         return 1
+-    if not twice({'A': ['B'] + [''] * 9, 'B': ['C'] + [''] * 9}):
++    if not twice({'A': ['B'] + [''] * 10, 'B': ['C'] + [''] * 10}):
+         print('menu_tr self-test: a translation translated again passed')
+         return 1
+     if array_texts('static const char* const zz[] = { "", "Zzz" }; tr(zz[k]);') != {'', 'Zzz'}:
