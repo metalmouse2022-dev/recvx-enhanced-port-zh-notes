@@ -3,6 +3,11 @@
 [简体中文](README.md) | **English**
 
 [![License: MITNC-1.1](https://img.shields.io/badge/License-MITNC--1.1-red.svg)](LICENSE)
+[![Base: v0.8.4](https://img.shields.io/badge/Base-recvx%20v0.8.4-EF4444.svg)](https://github.com/aikatore/recvx-enhanced-port)
+[![Platforms: PC / Android](https://img.shields.io/badge/Platforms-PC%20x64%20%7C%20Android%20arm64-F97316.svg)](#)
+[![Game Assets: None](https://img.shields.io/badge/Game%20Assets-Zero%20Included-0F766E.svg)](#)
+
+![recvx-enhanced-port-zh-notes architecture and technical overview](docs/architecture-overview.en.svg)
 
 This repository documents the **PC (Windows x64) and Android (`arm64-v8a`) Simplified Chinese localization port** built on top of [`aikatore/recvx-enhanced-port`](https://github.com/aikatore/recvx-enhanced-port) (baseline **v0.8.4**, commit `4268bce`; `decomp` submodule `08397c8`).
 

@@ -3,6 +3,11 @@
 **简体中文** | [English](README.en.md)
 
 [![License: MITNC-1.1](https://img.shields.io/badge/License-MITNC--1.1-red.svg)](LICENSE)
+[![Base: v0.8.4](https://img.shields.io/badge/Base-recvx%20v0.8.4-EF4444.svg)](https://github.com/aikatore/recvx-enhanced-port)
+[![Platforms: PC / Android](https://img.shields.io/badge/Platforms-PC%20x64%20%7C%20Android%20arm64-F97316.svg)](#)
+[![Game Assets: None](https://img.shields.io/badge/Game%20Assets-Zero%20Included-0F766E.svg)](#)
+
+![recvx-enhanced-port-zh-notes 架构与技术总览](docs/architecture-overview.svg)
 
 本项目整理自对开源项目 [`aikatore/recvx-enhanced-port`](https://github.com/aikatore/recvx-enhanced-port)（基准版本 **v0.8.4**，提交 `4268bce`；`decomp` 子模块 `08397c8`）的 **PC（Windows x64）与 Android（arm64-v8a）简体中文化移植实践**。
 
