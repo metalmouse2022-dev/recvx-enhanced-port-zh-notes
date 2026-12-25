@@ -1,5 +1,7 @@
 # Antigravity Agent 开工指令书：`recvx-enhanced-port` PC 中文汉化
 
+**简体中文** | [English](AGENTS_BRIEF.en.md)
+
 > **受众**：Google Antigravity 本地主 Agent（配合 `TECH_SPEC.md` 与 `tools/` 脚本使用）  
 > **目标仓库**：`https://github.com/aikatore/recvx-enhanced-port`（基准版本 `v0.8.4`，MIT 协议）  
 > **工作哲学**：**80% 实用主义原则**——优先保证游戏可玩、不崩溃、80% 以上中文流畅可读；不要在细微翻译润色、个别非关键贴图或轻微像素对齐上卡死进度。

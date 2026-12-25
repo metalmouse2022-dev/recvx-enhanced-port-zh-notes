@@ -1,5 +1,7 @@
 # 可回馈提交给上游 `aikatore/recvx-enhanced-port` 的改动清单
 
+**简体中文** | [English](UPSTREAM_CONTRIBUTION.en.md)
+
 本清单基于 `v0.8.4`（`4268bce`）与本地最终版的完整对比整理，按“上游接受度与通用价值”分级，方便逐个拆分成干净的 PR 或 Issue。
 
 ## 一、高优先级推荐 PR（通用 Bug 修复，强烈建议提交）

@@ -1,5 +1,7 @@
 # recvx-enhanced-port 简体中文（PC & Android）移植资料与工具集
 
+**简体中文** | [English](README.en.md)
+
 本项目整理自对开源项目 [`aikatore/recvx-enhanced-port`](https://github.com/aikatore/recvx-enhanced-port)（基准版本 **v0.8.4**，提交 `4268bce`；`decomp` 子模块 `08397c8`）的 **PC（Windows x64）与 Android（arm64-v8a）简体中文化移植实践**。
 
 > [!IMPORTANT]

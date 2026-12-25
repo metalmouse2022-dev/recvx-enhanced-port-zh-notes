@@ -1,5 +1,7 @@
 # 《生化危机：代号维罗妮卡》强化版 PC & Android 中文移植与排坑记录
 
+**简体中文** | [English](PORTING_NOTES.en.md)
+
 > 基准上游：[`aikatore/recvx-enhanced-port`](https://github.com/aikatore/recvx-enhanced-port)（`v0.8.4` / `4268bce`，`decomp` `08397c8`）  
 > 目标平台：Windows x64（PC）& Android `arm64-v8a`（目标设备：骁龙 865 / Android 13 / 4:3 掌机，单 APK < 2 GB）  
 > 本文已做脱敏处理，不含任何本地私人路径、API 密钥或签名密码。

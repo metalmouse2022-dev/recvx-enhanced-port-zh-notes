@@ -1,5 +1,7 @@
 # `recvx-enhanced-port` 多语言与汉化深度技术规格书
 
+**简体中文** | [English](TECH_SPEC.en.md)
+
 > **源码基准**：`aikatore/recvx-enhanced-port` `v0.8.4`（commit `4268bce`）  
 > **参考上游文档**：仓库内 `docs/LANGUAGES.md`、`docs/BUILDING.md`、`docs/ARCHITECTURE.md`
 
