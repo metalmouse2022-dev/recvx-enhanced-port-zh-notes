@@ -2,6 +2,8 @@
 
 [简体中文](README.md) | **English**
 
+[![License: MITNC-1.1](https://img.shields.io/badge/License-MITNC--1.1-red.svg)](LICENSE)
+
 This repository documents the **PC (Windows x64) and Android (`arm64-v8a`) Simplified Chinese localization port** built on top of [`aikatore/recvx-enhanced-port`](https://github.com/aikatore/recvx-enhanced-port) (baseline **v0.8.4**, commit `4268bce`; `decomp` submodule `08397c8`).
 
 > [!IMPORTANT]
@@ -92,4 +94,5 @@ python tools/gen_zh_assets.py --help
 
 ## License and Acknowledgements
 - Thanks to [`aikatore/recvx-enhanced-port`](https://github.com/aikatore/recvx-enhanced-port), `recvx-decomp`, and all upstream contributors.
-- Third-party patch excerpts inherit the upstream repository's original license. Original documentation, Chinese translations, and helper scripts may be reused with attribution.
+- Original documentation, Chinese translations, and helper scripts in this repository are licensed under [MITNC-1.1 (MIT + No Capture License)](LICENSE) (from [the-shop/mitnc](https://github.com/the-shop/mitnc)).
+- Third-party patch excerpts inherit the upstream repository's original license and are not relicensed by this repository.

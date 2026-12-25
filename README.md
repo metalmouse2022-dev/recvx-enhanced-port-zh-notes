@@ -2,6 +2,8 @@
 
 **简体中文** | [English](README.en.md)
 
+[![License: MITNC-1.1](https://img.shields.io/badge/License-MITNC--1.1-red.svg)](LICENSE)
+
 本项目整理自对开源项目 [`aikatore/recvx-enhanced-port`](https://github.com/aikatore/recvx-enhanced-port)（基准版本 **v0.8.4**，提交 `4268bce`；`decomp` 子模块 `08397c8`）的 **PC（Windows x64）与 Android（arm64-v8a）简体中文化移植实践**。
 
 > [!IMPORTANT]
@@ -91,4 +93,5 @@ python tools/gen_zh_assets.py --help
 
 ## 许可与致谢
 - 感谢 [`aikatore/recvx-enhanced-port`](https://github.com/aikatore/recvx-enhanced-port) 及 `recvx-decomp` 原项目作者与社区贡献者。
-- 本仓库中的第三方补丁片段沿用上游仓库原有许可；本人编写的文档、中文译文与辅助脚本欢迎署名交流复用。
+- 本仓库原创文档、中文译文与辅助脚本采用 [MITNC-1.1（MIT + No Capture License）](LICENSE)（源自 [the-shop/mitnc](https://github.com/the-shop/mitnc)）。
+- 本仓库中的第三方补丁片段沿用上游仓库原有许可，不受本仓库 `LICENSE` 重新授权。
